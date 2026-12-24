@@ -20,9 +20,11 @@ async function works(name, r) { const j = await job(await r); ok(name, j.status 
 async function typed(line, where) { const { id } = await post('terminals', where), w = new WebSocket(wire(id), { headers: { cookie: jar, origin: base } }); await new Promise((r, no) => { w.onopen = r; w.onerror = () => no(new Error('no terminal')); }); w.send(Buffer.from(`${line}\n`)); return async () => { w.close(); await api(`terminals/${id}`, { method: 'DELETE' }); }; }
 /** Runs a line in a terminal on the server and waits for what it says. */
 async function said(line, max = 15) { const { id } = await post('terminals', { cwd: '/tmp' }), w = new WebSocket(wire(id), { headers: { cookie: jar, origin: base } }); let out = ''; w.binaryType = 'arraybuffer'; w.onmessage = (e) => { out += typeof e.data === 'string' ? e.data : Buffer.from(e.data); }; await new Promise((r, no) => { w.onopen = r; w.onerror = () => no(new Error('no terminal')); }); const mark = `end${id}`; w.send(JSON.stringify({ rows: 40, cols: 240 })); w.send(Buffer.from(`${line}; echo end""${id}\n`)); for (let i = 0; i < max * 10 && !out.includes(mark); i++) await wait(100); await api(`terminals/${id}`, { method: 'DELETE' }).catch(() => {}); return out; }
-/** What is in a folder of the server. */
+/** A server that an earlier run left behind. Each group only forgets its own, because they run side by side. */
+const forget = async (name) => { for (const x of (await api('hosts')).hosts) if (x.name === name) await api(`hosts/${x.id}`, { method: 'DELETE' }); };
 /** The state of an app is unknown while Docker does not answer in time. */
 const known = async (f) => { let v; for (let i = 0; i < 20; i++) { v = await f(); if ((v?.state ?? v) !== 'unknown') break; await wait(1000); } return v; };
+/** What is in a folder of the server. */
 const inside = async (p) => { const l = await api(`files?path=${encodeURIComponent(p)}`); return l.items || l.entries; };
 /** A folder goes for good, if it is there. */
 const gone = async (p) => { const t = await post('files', { op: 'trash', paths: [p] }).catch(() => null); if (t) await post('files', { op: 'erase', paths: t.undo }); };
@@ -308,7 +310,7 @@ const G = {
     const unit = await said('systemctl show praxel-os -p OOMPolicy -p TimeoutStopUSec'); ok('one program that takes too much memory ends alone, and a copy may finish first', /OOMPolicy=continue/.test(unit) && /TimeoutStopUSec=1min 30s/.test(unit), unit);
   },
   async fleet() {
-    for (const x of (await api('hosts')).hosts) if (['pw', 'watched'].includes(x.name)) await api(`hosts/${x.id}`, { method: 'DELETE' });
+    await forget('pw');
     const login = { name: 'pw', user: 'tester', host: '127.0.0.1', port: 22, auth: 'password' };
     await fails('a wrong password is refused', 502, () => post('hosts', { ...login, secret: 'wrong', test: true })); ok('a failed test saves nothing', !(await api('hosts')).hosts.some((x) => x.name === 'pw'));
     const t = await post('hosts', { ...login, secret: 'only-for-tests', test: true }); ok('the test names the system', /Linux|Ubuntu/i.test(t.system), t);
@@ -326,7 +328,7 @@ const G = {
     await api(`hosts/${h.id}`, { method: 'DELETE' });
   },
   async watch() {
-    const h0 = { name: 'watched', user: 'tester', host: '127.0.0.1', port: 22, auth: 'password', secret: 'only-for-tests' }; await post('hosts', h0); const h = (await api('hosts')).hosts.find((x) => x.name === 'watched');
+    await forget('watched'); const h0 = { name: 'watched', user: 'tester', host: '127.0.0.1', port: 22, auth: 'password', secret: 'only-for-tests' }; await post('hosts', h0); const h = (await api('hosts')).hosts.find((x) => x.name === 'watched');
     let s; for (let i = 0; i < 40 && !s?.now; i++) { s = (await api('fleet')).find((x) => x.id === h.id)?.state; await wait(2000); } ok('watched with the others', s?.now?.mem > 0, s); await api(`hosts/${h.id}`, { method: 'DELETE' });
   },
   async kept() {

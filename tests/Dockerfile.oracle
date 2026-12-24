@@ -3,5 +3,8 @@ FROM oraclelinux:9
 RUN dnf install -y systemd openssh-server sudo firewalld iproute procps-ng hostname cronie && dnf clean all \
  && useradd -m opc && echo 'opc ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/opc \
  && systemctl enable sshd firewalld crond
+# On an Ubuntu computer, such as GitHub's, AppArmor also watches the program that looks into this file for sudo. It keeps
+# that program from reading what not even its owner may read, and then sudo refuses everybody.
+RUN chmod 400 /etc/shadow
 STOPSIGNAL SIGRTMIN+3
 CMD ["/sbin/init"]

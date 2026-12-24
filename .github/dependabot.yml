@@ -4,6 +4,10 @@ updates:
     directories: [/, /art, /icons, /desktop-widgets]
     schedule:
       interval: monthly
+    # A new major version, or 0.11 after 0.10, needs a change by hand, and often several of them together.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       small:
         update-types: [minor, patch]
