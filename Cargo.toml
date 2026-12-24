@@ -16,7 +16,7 @@ getrandom = "0.3"
 hmac = "0.12"
 include_dir = "0.7"
 libc = "0.2"
-p256 = { version = "0.13", features = ["ecdsa", "pkcs8"] }
+p256 = { version = "0.14", features = ["ecdsa", "pkcs8"] }
 praxel-art = { path = "art" }
 praxel-icons = { path = "icons" }
 pty-process = { version = "0.5", features = ["async"] }
