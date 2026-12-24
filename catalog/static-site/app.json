@@ -1,0 +1,23 @@
+{
+  "name": "Static Site",
+  "tagline": "Serve a folder of web pages",
+  "category": "Websites",
+  "icon": "globe",
+  "colors": [
+    "#30D158",
+    "#0EA5E9"
+  ],
+  "port": 8217,
+  "ram_mb": 10,
+  "site": "https://nginx.org",
+  "notes": "Put an index.html in the folder with the Files app.",
+  "fields": [
+    {
+      "key": "FOLDER",
+      "label": "Site folder",
+      "kind": "path",
+      "required": true,
+      "default": "/srv/www"
+    }
+  ]
+}

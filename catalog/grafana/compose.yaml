@@ -1,0 +1,14 @@
+services:
+  app:
+    image: grafana/grafana:latest
+    restart: unless-stopped
+    ports:
+      - "${BIND}:${PORT}:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: "${PASSWORD}"
+      GF_SERVER_ROOT_URL: "${APP_URL}"
+    volumes:
+      - data:/var/lib/grafana
+
+volumes:
+  data:

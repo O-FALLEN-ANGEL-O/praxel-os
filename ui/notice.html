@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+{{again}}
+<title>{{title}}</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+/* PraxelOS fills this page in when there is no desktop to show: a wrong address, a pass that ran out, a server that is away. */
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url(/fonts/barlow-condensed-600.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:500;src:url(/fonts/barlow-500.woff2) format("woff2")}
+:root{color-scheme:light dark;--sheet:#F0ECDF;--text:#1D2529;--muted:#4C5452;--edge:#1D2529}
+@media (prefers-color-scheme:dark){:root{--sheet:#232C30;--text:#EFE8DA;--muted:#ABB3AD;--edge:#0A0E10}}
+body{margin:0;min-height:100dvh;box-sizing:border-box;display:grid;align-content:center;justify-items:start;gap:14px;padding:24px clamp(24px,12vw,200px);background:var(--sheet);color:var(--text);font:500 17px/1.5 Barlow,"Segoe UI",system-ui,sans-serif}
+svg{display:none;width:clamp(96px,18vh,170px);aspect-ratio:1}.{{kind}} svg.{{kind}}{display:block}
+h1{margin:0;font:600 clamp(32px,5vw,58px)/1.02 "Barlow Condensed",Bahnschrift,"Arial Narrow",sans-serif;max-width:18ch;text-wrap:balance}
+p{margin:0;max-width:52ch;color:var(--muted);overflow-wrap:anywhere}
+a{margin-top:6px;display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:4px;background:#E0A458;color:#1D2529;font-weight:500;text-decoration:none;box-shadow:inset 0 -3px 0 #B4803D}
+a:hover{background:#E9B66F}a:active{box-shadow:inset 0 2px 0 #B4803D}a:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+</style>
+</head>
+<body class="{{kind}}">
+<svg class="offline" viewBox="0 0 64 64" aria-hidden="true"><path fill="none" stroke="#1D2529" stroke-width="7" d="M2 53C12 57.6 17 50 17 43"/><path fill="none" stroke="#E3A136" stroke-width="2.8" d="M2 53C12 57.6 17 50 17 43"/><path fill="none" stroke="#1D2529" stroke-width="7" d="M62 14C53 9 47.4 13.4 47 20"/><path fill="none" stroke="#8DB9C6" stroke-width="2.8" d="M62 14C53 9 47.4 13.4 47 20"/><path stroke="#1D2529" stroke-width="6" d="M22 18.6L23.4 28M30.6 22.4L28.4 31"/><path stroke="#C3CFCB" stroke-width="2.4" d="M22.2 20L23.2 27M30.2 24L28.7 30"/><path fill="#1D2529" d="M12 26L33.4 33 28.6 47.6 17.6 48 8.4 40.6z"/><path fill="var(--a,#E3A136)" d="M13.6 28.8L30.4 34.4 27 45.2 18.4 45.6 11 39.6z"/><path fill="var(--b,#B87A22)" d="M30.4 34.4L27 45.2 18.4 45.6 14.6 42.6 22 42 25.4 32.8z"/><path fill="#1D2529" d="M36.4 18L54.6 23.6 55.8 32 47.4 42.4 31.8 36.6z"/><path fill="#8DB9C6" d="M38 20.8L52.4 25.2 53.2 31.4 46.4 39.6 34.8 35.2z"/><path fill="#64939F" d="M52.4 25.2L53.2 31.4 46.4 39.6 40 37.2 46 34 48.4 24z"/><path stroke="#C24A32" stroke-width="3" d="M35.4 7L36.6 12.6M44 7.6L42.2 12.4M27.4 9.6L31 14"/></svg>
+<svg class="broken" viewBox="0 0 64 64" aria-hidden="true"><path fill="none" stroke="#1D2529" stroke-width="8.6" d="M47 25C61 21 62 40 46 41.4"/><path fill="none" stroke="#FBF6EA" stroke-width="4" d="M47 25C61 21 62 40 46 41.4"/><path fill="#1D2529" d="M3 60.8L2.6 55.6 61.6 54 61.8 59.6z"/><path fill="#C3CFCB" d="M5 58.6L5 57.6 59.4 56.2 59.5 57.4z"/><path fill="#1D2529" d="M6 15L27 14.4 33 23 38 14 50.6 13.6 49.6 40 41.6 56 15 56.8 7.2 41z"/><path fill="var(--a,#FBF6EA)" d="M8.4 17.2L25.8 16.8 33.2 27.4 39.4 16.2 48.4 16 47.4 39.4 40.2 53.8 16.4 54.6 9.4 40.4z"/><path fill="var(--b,#C3CFCB)" d="M48 26L47.4 39.4 40.2 53.8 22 54.4 28 50 36 49.6 34.4 44 41 42z"/><path fill="none" stroke="#1D2529" stroke-width="2.4" d="M33.2 27.4L30 34.4 35 39 31.4 46"/><path fill="#C24A32" d="M9 32.6L30.8 32 30 34.4 32.4 36.6 9.2 37.4zM33.4 37L47.6 36.4 47.4 39.4 46.4 41.4 34 41.8 35 39z"/><path fill="#1D2529" d="M27 3.4L37.6 1.6 34 12.4z"/><path fill="#FBF6EA" d="M29.8 5.2L34.6 4.4 33 9z"/></svg>
+<svg class="lost" viewBox="0 0 64 64" aria-hidden="true"><path fill="#1D2529" d="M40.4 36L46 41.6 61.8 55.4 55.4 62 41 46.8 35.8 41.4z"/><path fill="var(--b,#8F3222)" d="M44.6 43.4L58.4 55.6 55.4 58.8 42 45.8z"/><path fill="#EBB99A" d="M44.6 43.4L58.4 55.6 57.4 56.6 43.8 44.2z"/><circle cx="24.4" cy="24" r="22.6" fill="#1D2529"/><circle cx="24.4" cy="24" r="20.2" fill="#E3A136"/><path fill="#B87A22" d="M39 10.2A20.2 20.2 0 0 1 10.4 38.6 26 26 0 0 0 39 10.2z"/><circle cx="24.4" cy="24" r="15.4" fill="#1D2529"/><circle cx="24.4" cy="24" r="13.4" fill="#C9DDE0"/><path fill="#FBF6EA" d="M14.8 25.6Q14.6 15.4 24.4 14.2L25 18Q18.8 18.8 18.4 25.4z"/><path fill="#8DB9C6" d="M34.4 15A13.4 13.4 0 0 1 15.4 34 18 18 0 0 0 34.4 15z"/></svg>
+<h1>{{title}}</h1>
+<p>{{text}}</p>
+{{link}}
+</body>
+</html>

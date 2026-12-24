@@ -1,0 +1,15 @@
+{
+  "name": "Memos",
+  "tagline": "Quick notes, like a private timeline",
+  "category": "Productivity",
+  "icon": "sticky-note",
+  "colors": [
+    "#FFD60A",
+    "#FF9F0A"
+  ],
+  "port": 8211,
+  "ram_mb": 60,
+  "site": "https://www.usememos.com",
+  "notes": "The first account you create becomes the admin.",
+  "fields": []
+}

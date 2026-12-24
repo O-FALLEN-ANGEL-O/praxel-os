@@ -1,0 +1,23 @@
+{
+  "name": "Audiobookshelf",
+  "tagline": "Audiobooks and podcasts that remember your place",
+  "category": "Media",
+  "icon": "headphones",
+  "colors": [
+    "#E0A458",
+    "#B45309"
+  ],
+  "port": 8218,
+  "ram_mb": 200,
+  "site": "https://www.audiobookshelf.org",
+  "notes": "Your books folder appears inside as /audiobooks.",
+  "fields": [
+    {
+      "key": "BOOKS",
+      "label": "Audiobooks folder",
+      "kind": "path",
+      "required": true,
+      "default": "/srv/audiobooks"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Ollama",
+  "tagline": "Run open AI models on this server",
+  "category": "AI",
+  "icon": "brain-circuit",
+  "colors": [
+    "#8E8E93",
+    "#48484A"
+  ],
+  "port": 8208,
+  "ram_mb": 4000,
+  "site": "https://ollama.com",
+  "notes": "It has no sign-in, so keep it off public networks. On a 2-core server pick small models, such as 1B to 3B.",
+  "fields": []
+}

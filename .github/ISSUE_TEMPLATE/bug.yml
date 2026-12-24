@@ -1,0 +1,37 @@
+name: Something does not work
+description: Tell us what happened, so we can see it too
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what came instead? A picture helps.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Settings, About
+      placeholder: 0.5.0
+    validations:
+      required: true
+  - type: input
+    id: server
+    attributes:
+      label: Server
+      placeholder: Ubuntu 24.04 on Arm, at a hosting company
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Browser and device
+      placeholder: Safari on an iPhone 15
+  - type: textarea
+    id: log
+    attributes:
+      label: What the server says
+      description: "The answer of: sudo journalctl -u praxel-os -n 50. If the installer stopped, /var/log/praxel-os-install.log. Take out anything private first."
+      render: text

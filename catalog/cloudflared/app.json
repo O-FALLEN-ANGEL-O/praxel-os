@@ -1,0 +1,23 @@
+{
+  "name": "Cloudflare Tunnel",
+  "tagline": "Reach this server from anywhere without opening ports",
+  "category": "Network",
+  "icon": "cloud-cog",
+  "colors": [
+    "#FF9F0A",
+    "#FF453A"
+  ],
+  "port": 0,
+  "ram_mb": 40,
+  "site": "https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/",
+  "notes": "On the tunnel's Routes tab in Cloudflare, let a web address lead to http://localhost:7700 for PraxelOS, or to any app's port.",
+  "fields": [
+    {
+      "key": "TOKEN",
+      "label": "Tunnel token",
+      "kind": "password",
+      "required": true,
+      "help": "In the Cloudflare dashboard: Networking, Tunnels, your tunnel, Overview. Every computer needs a tunnel of its own"
+    }
+  ]
+}

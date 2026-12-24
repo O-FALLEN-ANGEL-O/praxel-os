@@ -1,0 +1,100 @@
+# Shows your PraxelOS server. Set its address from the tray icon first.
+name = "My server"
+width = 300
+height = 236
+background = "#12151DD9"
+border = "#FFFFFF1F"
+radius = 18
+
+[[item]]
+type = "box"
+w = 300
+h = 236
+radius = 18
+color = "none"
+click = "server"
+[[item]]
+text = "{server}"
+font = "semibold"
+size = 16
+x = 18
+y = 16
+w = 150
+[[item]]
+text = "{server.status}"
+size = 12.5
+x = 282
+y = 18
+align = "right"
+color = "muted"
+
+[[item]]
+text = "Processor"
+x = 18
+y = 50
+[[item]]
+text = "{server.cpu}%"
+x = 282
+y = 50
+align = "right"
+color = "muted"
+[[item]]
+type = "bar"
+value = "server.cpu"
+x = 18
+y = 72
+w = 264
+[[item]]
+text = "Memory"
+x = 18
+y = 92
+[[item]]
+text = "{server.mem}%"
+x = 282
+y = 92
+align = "right"
+color = "muted"
+[[item]]
+type = "bar"
+value = "server.mem"
+x = 18
+y = 114
+w = 264
+color = "#5AA9F8"
+[[item]]
+text = "Disk"
+x = 18
+y = 134
+[[item]]
+text = "{server.disk}%"
+x = 282
+y = 134
+align = "right"
+color = "muted"
+[[item]]
+type = "bar"
+value = "server.disk"
+x = 18
+y = 156
+w = 264
+color = "#5BC98C"
+[[item]]
+text = "Apps running"
+x = 18
+y = 180
+[[item]]
+text = "{server.apps}"
+x = 282
+y = 180
+align = "right"
+color = "muted"
+[[item]]
+text = "Health"
+x = 18
+y = 204
+[[item]]
+text = "{server.alerts}"
+x = 282
+y = 204
+align = "right"
+color = "muted"

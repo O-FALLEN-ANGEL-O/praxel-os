@@ -1,0 +1,15 @@
+{
+  "name": "Actual Budget",
+  "tagline": "Private envelope budgeting",
+  "category": "Productivity",
+  "icon": "wallet",
+  "colors": [
+    "#7BC47F",
+    "#5E5CE6"
+  ],
+  "port": 8226,
+  "ram_mb": 100,
+  "site": "https://actualbudget.org",
+  "notes": "Works over https or on this device only.",
+  "fields": []
+}

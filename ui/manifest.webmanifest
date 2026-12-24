@@ -1,0 +1,78 @@
+{
+ "id": "/",
+ "name": "PraxelOS",
+ "short_name": "PraxelOS",
+ "description": "Your server's own desktop",
+ "lang": "en",
+ "start_url": "/",
+ "scope": "/",
+ "display": "standalone",
+ "background_color": "#12181B",
+ "theme_color": "#232C30",
+ "icons": [
+  {
+   "src": "/icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  },
+  {
+   "src": "/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Files",
+   "url": "/?open=files",
+   "icons": [
+    {
+     "src": "/icon-512.png",
+     "sizes": "512x512",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Terminal",
+   "url": "/?open=terminal",
+   "icons": [
+    {
+     "src": "/icon-512.png",
+     "sizes": "512x512",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Monitor",
+   "url": "/?open=monitor",
+   "icons": [
+    {
+     "src": "/icon-512.png",
+     "sizes": "512x512",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "App Store",
+   "url": "/?open=store",
+   "icons": [
+    {
+     "src": "/icon-512.png",
+     "sizes": "512x512",
+     "type": "image/png"
+    }
+   ]
+  }
+ ]
+}

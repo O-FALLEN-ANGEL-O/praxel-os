@@ -1,0 +1,13 @@
+services:
+  app:
+    image: mariadb:lts
+    restart: unless-stopped
+    ports:
+      - "${BIND}:${PORT}:3306"
+    environment:
+      MARIADB_ROOT_PASSWORD: "${PASSWORD}"
+    volumes:
+      - data:/var/lib/mysql
+
+volumes:
+  data:

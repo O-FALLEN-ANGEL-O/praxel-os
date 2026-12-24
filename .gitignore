@@ -1,0 +1,13 @@
+target/
+# What only the owner of this copy needs
+/personal
+/dist
+# Everything in tests/ that starts with a dot is made by the tests: passwords, a key, releases.
+/tests/.*
+# What editors and computers leave behind
+.env
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db

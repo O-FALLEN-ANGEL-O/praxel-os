@@ -1,0 +1,15 @@
+{
+  "name": "Syncthing",
+  "tagline": "Keep folders in sync between your devices",
+  "category": "Files",
+  "icon": "refresh-cw",
+  "colors": [
+    "#0EA5E9",
+    "#4FB3A9"
+  ],
+  "port": 8221,
+  "ram_mb": 100,
+  "site": "https://syncthing.net",
+  "notes": "Set a password in its settings on first open. Other devices connect through relays unless you open port 22000.",
+  "fields": []
+}

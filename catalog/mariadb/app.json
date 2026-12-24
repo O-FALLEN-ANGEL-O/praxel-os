@@ -1,0 +1,22 @@
+{
+  "name": "MariaDB",
+  "tagline": "MySQL-compatible database",
+  "category": "Databases",
+  "icon": "database-zap",
+  "colors": [
+    "#4FB3A9",
+    "#0F766E"
+  ],
+  "port": 8213,
+  "ram_mb": 150,
+  "site": "https://mariadb.org",
+  "notes": "Not a web page: connect as root with a database client.",
+  "fields": [
+    {
+      "key": "PASSWORD",
+      "label": "Root password",
+      "kind": "password",
+      "generate": true
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+services:
+  app:
+    image: syncthing/syncthing:latest
+    restart: unless-stopped
+    ports:
+      - "${BIND}:${PORT}:8384"
+    volumes:
+      - data:/var/syncthing
+
+volumes:
+  data:

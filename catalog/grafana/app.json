@@ -1,0 +1,22 @@
+{
+  "name": "Grafana",
+  "tagline": "Dashboards for any kind of data",
+  "category": "Monitoring",
+  "icon": "chart-line",
+  "colors": [
+    "#FF9F0A",
+    "#E0A458"
+  ],
+  "port": 8222,
+  "ram_mb": 200,
+  "site": "https://grafana.com",
+  "notes": "Sign in as admin with the password in this app's settings.",
+  "fields": [
+    {
+      "key": "PASSWORD",
+      "label": "Admin password",
+      "kind": "password",
+      "generate": true
+    }
+  ]
+}

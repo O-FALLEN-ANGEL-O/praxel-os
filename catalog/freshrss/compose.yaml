@@ -1,0 +1,16 @@
+services:
+  app:
+    image: freshrss/freshrss:latest
+    restart: unless-stopped
+    ports:
+      - "${BIND}:${PORT}:80"
+    environment:
+      TZ: "${TZ}"
+      CRON_MIN: "1,31"
+    volumes:
+      - data:/var/www/FreshRSS/data
+      - extensions:/var/www/FreshRSS/extensions
+
+volumes:
+  data:
+  extensions:

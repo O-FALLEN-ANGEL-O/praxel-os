@@ -1,0 +1,22 @@
+{
+  "name": "WordPress",
+  "tagline": "Build a site or blog",
+  "category": "Websites",
+  "icon": "newspaper",
+  "colors": [
+    "#64D2FF",
+    "#1D4ED8"
+  ],
+  "port": 8216,
+  "ram_mb": 300,
+  "site": "https://wordpress.org",
+  "notes": "Finish its setup page before you make it public.",
+  "fields": [
+    {
+      "key": "DB_PASSWORD",
+      "label": "Database password",
+      "kind": "password",
+      "generate": true
+    }
+  ]
+}

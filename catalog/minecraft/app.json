@@ -1,0 +1,28 @@
+{
+  "name": "Minecraft Server",
+  "tagline": "A Java Edition world for you and friends",
+  "category": "Games",
+  "icon": "pickaxe",
+  "colors": [
+    "#7BC47F",
+    "#B45309"
+  ],
+  "port": 25565,
+  "ram_mb": 2500,
+  "site": "https://docker-minecraft-server.readthedocs.io",
+  "notes": "Choose All networks, and open port 25565 here and in your provider's firewall, so friends can join.",
+  "fields": [
+    {
+      "key": "EULA",
+      "label": "I accept the Minecraft EULA (aka.ms/MinecraftEULA)",
+      "kind": "check",
+      "required": true,
+      "default": "false"
+    },
+    {
+      "key": "MEMORY",
+      "label": "Memory",
+      "default": "2G"
+    }
+  ]
+}

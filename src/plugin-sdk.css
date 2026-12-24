@@ -1,0 +1,38 @@
+/* The PraxelOS look for add-ons: the same inks, type and keys as the desktop. sdk.js replaces the colours
+   and the typeface with the ones of your theme and look. The typefaces are put in front of this file by the server. */
+:root{
+  --font:Barlow,"Segoe UI",system-ui,sans-serif;--plate:"Barlow Condensed",Bahnschrift,"Arial Narrow",sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --bg:#12181B;--surface-1:#1B2326;--surface-2:#232C30;--surface-3:#303B40;--well:#141B1E;--text:#EFE8DA;--muted:#ABB3AD;--border:#37434A;--line:#74827F;--edge:#0A0E10;
+  --fill:rgb(239 232 218/.05);--fill-2:rgb(239 232 218/.11);--paint:#2C5648;--on-paint:#FBF6EA;--accent:#E0A458;--on-accent:#1D2529;--accent-text:#E9B154;--focus:#E9B154;
+  --danger:#F0957B;--success:#9CC383;--warning:#E9B154;color-scheme:dark}
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{background:var(--surface-1);color:var(--text);font:500 15px/1.4 var(--font);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+h1,h2,h3{font-family:var(--plate);font-weight:600;line-height:1.12;text-wrap:balance}h1{font-size:28px}h2{font-size:21px}h3{font-size:17px}p{text-wrap:pretty}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}[hidden]{display:none!important}
+*{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+/* Keys with a hard lower edge that goes in when you press */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 14px 2px;border-radius:4px;background:var(--surface-3);box-shadow:inset 0 -2px 0 rgb(0 0 0/.22);font-weight:600;white-space:nowrap}
+.btn:hover{background:color-mix(in srgb,var(--surface-3) 88%,var(--text))}.btn:active:not(:disabled){box-shadow:none;padding:2px 14px 0}.btn.main{background:var(--accent);color:var(--on-accent)}.btn.main:hover{background:color-mix(in srgb,var(--accent) 86%,#fff)}.btn:disabled{opacity:.45;cursor:default}
+/* A few choices side by side, one of them on: <div class="seg"><button aria-pressed="true"> */
+.seg{display:inline-flex;border:1.5px solid var(--text);border-radius:4px;flex:none}.seg button{min-height:32px;padding:0 13px;font-weight:600;border-left:1.5px solid var(--text)}.seg button:first-child{border-left:0}.seg button:hover{background:var(--fill-2)}.seg button[aria-pressed=true]{background:var(--text);color:var(--surface-1)}.seg button:focus-visible{outline-offset:-4px}
+input[type=search],input[type=text],select{min-height:38px;padding:7px 10px;border-radius:3px;border:1px solid var(--line);border-bottom-width:2px;background:var(--well);min-width:0;width:100%}input::placeholder{color:var(--muted);opacity:1}option{background:var(--surface-1);color:var(--text)}
+.muted{color:var(--muted)}.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.num{font-variant-numeric:tabular-nums}
+.empty{display:grid;align-content:center;gap:8px;height:100%;padding:28px 24px;color:var(--muted);max-width:44ch;margin:auto}.empty h2{color:var(--text);font-size:25px}
+/* A look that resembles another system brings its own typeface, corners and buttons. The desktop says which one is on: <html data-os="windows"> */
+[data-os] .btn{border-radius:var(--r-btn,4px);background:var(--btn,var(--surface-3));box-shadow:var(--shade-btn,none);border:1px solid var(--btn-line,transparent);padding:0 14px}
+[data-os] .btn:active:not(:disabled){padding:0 14px;opacity:.82}[data-os] .btn.main{background:var(--accent);color:var(--on-accent);border-color:transparent}
+[data-os] :is(input[type=search],input[type=text],select){border-radius:var(--r-input,4px);border-width:1px;border-color:color-mix(in srgb,var(--line) 70%,transparent)}
+[data-os] .seg{border:0;background:var(--fill-2);border-radius:calc(var(--r-input,4px) + 3px);padding:3px;gap:2px}[data-os] .seg button{border:0;border-radius:var(--r-input,4px)}
+[data-os] .seg button[aria-pressed=true]{background:var(--seg,var(--well));color:var(--text);box-shadow:0 0 0 1px var(--fine,var(--border)),0 1px 3px rgb(0 0 0/.16)}[data-os]:not([data-theme=paper]) .seg button[aria-pressed=true]{background:var(--seg,color-mix(in srgb,var(--surface-3) 82%,#FFF))}
+[data-os] .pgbar button{border-radius:var(--r-item,4px)}
+[data-os=w95] .btn{border:0;border-radius:0;box-shadow:var(--raise)}[data-os=w95] .btn:active:not(:disabled){box-shadow:var(--sink);opacity:1}[data-os=w95] .btn.main{background:var(--btn);color:var(--text);outline:1px solid var(--text)}
+[data-os=w95] .seg{background:none;padding:0;gap:0;border-radius:0}[data-os=w95] .seg button{border-radius:0;box-shadow:var(--raise)}[data-os=w95] .seg button[aria-pressed=true]{background:none!important;box-shadow:var(--sink)!important}
+[data-os=w95] :is(input[type=search],input[type=text],select){border:0;border-radius:0;box-shadow:var(--sink);background-color:var(--well)}
+/* praxel.pages(): what does not fit goes on the next page */
+.pg{overflow:hidden!important;position:relative}.pg-off{display:none!important}.pg-big{overflow:auto!important}
+.pgbar{position:absolute;inset:auto 0 0;display:flex;align-items:center;justify-content:center;gap:10px;height:40px;font:600 16px var(--plate);border-top:1px solid var(--border);background:var(--surface-1);font-variant-numeric:tabular-nums}
+.pgbar button{width:44px;height:38px;display:grid;place-items:center;border-radius:4px}.pgbar button:hover{background:var(--fill-2)}.pgbar button:disabled{opacity:.3}.pgbar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square}
+@media (pointer:coarse){.btn,.seg button,input[type=search],input[type=text],select{min-height:44px}.seg button{min-width:44px}input[type=search],input[type=text],select{font-size:16px}.pgbar{height:46px}.pgbar button{height:44px}}
+@media (max-height:420px){.pgbar{flex-direction:column;inset:0 0 0 auto;width:50px;height:auto;border-top:0;border-left:1px solid var(--border)}.pg:has(>.pgbar){padding-right:58px!important}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

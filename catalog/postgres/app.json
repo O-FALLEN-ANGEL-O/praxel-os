@@ -1,0 +1,27 @@
+{
+  "name": "PostgreSQL",
+  "tagline": "The dependable SQL database",
+  "category": "Databases",
+  "icon": "database",
+  "colors": [
+    "#5B9BFF",
+    "#1D4ED8"
+  ],
+  "port": 8212,
+  "ram_mb": 120,
+  "site": "https://www.postgresql.org",
+  "notes": "Not a web page: connect with a database client.",
+  "fields": [
+    {
+      "key": "USER",
+      "label": "User and database name",
+      "default": "praxel"
+    },
+    {
+      "key": "PASSWORD",
+      "label": "Password",
+      "kind": "password",
+      "generate": true
+    }
+  ]
+}

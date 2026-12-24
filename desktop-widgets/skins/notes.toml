@@ -1,0 +1,26 @@
+# Click the widget to write in notes.txt.
+name = "Note"
+width = 280
+height = 200
+background = "#12151DD9"
+border = "#FFFFFF1F"
+radius = 18
+
+[[item]]
+type = "box"
+w = 280
+h = 200
+radius = 18
+color = "none"
+click = "notes.txt"
+[[item]]
+text = "Note"
+font = "semibold"
+size = 16
+x = 18
+y = 16
+[[item]]
+text = "{file:notes.txt}"
+x = 18
+y = 46
+w = 244

@@ -1,0 +1,47 @@
+name = "Network"
+width = 300
+height = 140
+background = "#12151DD9"
+border = "#FFFFFF1F"
+radius = 18
+
+[[item]]
+type = "box"
+x = 18
+y = 21
+w = 9
+h = 9
+radius = 5
+color = "#5AA9F8"
+[[item]]
+text = "Down {down}"
+x = 33
+y = 17
+[[item]]
+type = "box"
+x = 160
+y = 21
+w = 9
+h = 9
+radius = 5
+color = "accent"
+[[item]]
+text = "Up {up}"
+x = 175
+y = 17
+
+[[item]]
+type = "graph"
+value = "down"
+x = 18
+y = 46
+w = 264
+h = 34
+color = "#5AA9F8"
+[[item]]
+type = "graph"
+value = "up"
+x = 18
+y = 90
+w = 264
+h = 34

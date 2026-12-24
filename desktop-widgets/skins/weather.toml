@@ -1,0 +1,50 @@
+# Set your town from the tray icon first.
+name = "Weather"
+width = 240
+height = 160
+background = "#12151DD9"
+border = "#FFFFFF1F"
+radius = 18
+
+[[item]]
+text = "{weather.town}"
+font = "semibold"
+size = 15
+x = 18
+y = 16
+w = 204
+[[item]]
+text = "{weather.temp}"
+font = "light"
+size = 52
+x = 16
+y = 36
+[[item]]
+text = "{weather.text}"
+x = 222
+y = 54
+align = "right"
+[[item]]
+text = "Feels like {weather.feels}"
+size = 12.5
+x = 222
+y = 76
+align = "right"
+color = "muted"
+[[item]]
+text = "High {weather.high}, low {weather.low}, wind {weather.wind}"
+size = 12.5
+x = 18
+y = 106
+w = 204
+color = "muted"
+# The service asks for this link next to its numbers.
+[[item]]
+text = "Weather data by Open-Meteo.com"
+size = 11
+x = 18
+y = 130
+w = 204
+h = 18
+color = "muted"
+click = "https://open-meteo.com/"

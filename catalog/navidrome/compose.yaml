@@ -1,0 +1,12 @@
+services:
+  app:
+    image: deluan/navidrome:latest
+    restart: unless-stopped
+    ports:
+      - "${BIND}:${PORT}:4533"
+    volumes:
+      - data:/data
+      - "${MUSIC}:/music:ro"
+
+volumes:
+  data:

@@ -1,0 +1,15 @@
+{
+  "name": "Stirling PDF",
+  "tagline": "Merge, split, sign and convert PDFs",
+  "category": "Productivity",
+  "icon": "file-text",
+  "colors": [
+    "#E5748B",
+    "#FF453A"
+  ],
+  "port": 8223,
+  "ram_mb": 700,
+  "site": "https://www.stirlingpdf.com",
+  "notes": "",
+  "fields": []
+}

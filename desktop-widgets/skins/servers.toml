@@ -1,0 +1,22 @@
+name = "All servers"
+width = 330
+height = 220
+background = "#12151DD9"
+border = "#FFFFFF1F"
+radius = 18
+
+[[item]]
+text = "Servers"
+font = "semibold"
+size = 16
+x = 18
+y = 16
+[[item]]
+type = "list"
+of = "servers"
+rows = 7
+text = "Add servers in PraxelOS to see them"
+size = 13.5
+x = 18
+y = 48
+w = 294

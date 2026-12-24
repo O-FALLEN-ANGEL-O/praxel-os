@@ -1,0 +1,15 @@
+services:
+  app:
+    image: ghcr.io/mealie-recipes/mealie:latest
+    restart: unless-stopped
+    ports:
+      - "${BIND}:${PORT}:9000"
+    environment:
+      TZ: "${TZ}"
+      BASE_URL: "${APP_URL}"
+      ALLOW_SIGNUP: "false"
+    volumes:
+      - data:/app/data
+
+volumes:
+  data:

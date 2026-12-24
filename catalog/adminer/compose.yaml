@@ -1,0 +1,8 @@
+services:
+  app:
+    image: adminer:latest
+    restart: unless-stopped
+    ports:
+      - "${BIND}:${PORT}:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

@@ -1,0 +1,11 @@
+services:
+  app:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    ports:
+      - "${BIND}:${PORT}:11434"
+    volumes:
+      - models:/root/.ollama
+
+volumes:
+  models:

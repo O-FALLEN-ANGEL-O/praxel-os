@@ -1,0 +1,11 @@
+services:
+  app:
+    image: actualbudget/actual-server:latest
+    restart: unless-stopped
+    ports:
+      - "${BIND}:${PORT}:5006"
+    volumes:
+      - data:/data
+
+volumes:
+  data:

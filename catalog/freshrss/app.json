@@ -1,0 +1,15 @@
+{
+  "name": "FreshRSS",
+  "tagline": "Follow blogs and news in one place",
+  "category": "Reading",
+  "icon": "rss",
+  "colors": [
+    "#FF9F0A",
+    "#FF453A"
+  ],
+  "port": 8210,
+  "ram_mb": 100,
+  "site": "https://freshrss.org",
+  "notes": "",
+  "fields": []
+}

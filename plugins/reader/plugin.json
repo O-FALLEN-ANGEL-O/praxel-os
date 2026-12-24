@@ -1,0 +1,1 @@
+{ "id": "reader", "name": "Reader", "about": "Read EPUB books and text files, and come back to your page", "version": "1.0.0", "icon": "book-open", "needs": ["files"], "folder": "~/Books" }

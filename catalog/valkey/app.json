@@ -1,0 +1,22 @@
+{
+  "name": "Valkey",
+  "tagline": "Fast in-memory store, compatible with Redis",
+  "category": "Databases",
+  "icon": "zap",
+  "colors": [
+    "#E5748B",
+    "#BE123C"
+  ],
+  "port": 8214,
+  "ram_mb": 30,
+  "site": "https://valkey.io",
+  "notes": "Not a web page: connect with a Redis client.",
+  "fields": [
+    {
+      "key": "PASSWORD",
+      "label": "Password",
+      "kind": "password",
+      "generate": true
+    }
+  ]
+}

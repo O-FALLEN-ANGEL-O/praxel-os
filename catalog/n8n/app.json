@@ -1,0 +1,29 @@
+{
+  "name": "n8n",
+  "tagline": "Connect services and automate your work",
+  "category": "Automation",
+  "icon": "workflow",
+  "colors": [
+    "#FF375F",
+    "#FF9F0A"
+  ],
+  "port": 8206,
+  "ram_mb": 400,
+  "site": "https://n8n.io",
+  "notes": "",
+  "fields": [
+    {
+      "key": "SECURE",
+      "label": "Secure cookie",
+      "default": "true",
+      "help": "Type false only if you open it without https"
+    },
+    {
+      "key": "KEY",
+      "label": "Encryption key",
+      "kind": "password",
+      "generate": true,
+      "help": "Protects saved logins. Keep it if you move servers"
+    }
+  ]
+}

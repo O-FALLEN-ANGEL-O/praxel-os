@@ -1,0 +1,27 @@
+{
+  "name": "linkding",
+  "tagline": "Save and search your bookmarks",
+  "category": "Reading",
+  "icon": "bookmark",
+  "colors": [
+    "#5B9BFF",
+    "#9B8CFF"
+  ],
+  "port": 8228,
+  "ram_mb": 120,
+  "site": "https://linkding.link",
+  "notes": "",
+  "fields": [
+    {
+      "key": "USER",
+      "label": "User name",
+      "default": "owner"
+    },
+    {
+      "key": "PASSWORD",
+      "label": "Password",
+      "kind": "password",
+      "generate": true
+    }
+  ]
+}

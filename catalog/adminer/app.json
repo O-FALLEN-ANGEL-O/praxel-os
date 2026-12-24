@@ -1,0 +1,15 @@
+{
+  "name": "Adminer",
+  "tagline": "Browse and edit any SQL database",
+  "category": "Databases",
+  "icon": "table-2",
+  "colors": [
+    "#9B8CFF",
+    "#5E5CE6"
+  ],
+  "port": 8215,
+  "ram_mb": 40,
+  "site": "https://www.adminer.org",
+  "notes": "To reach a database on this server, use host.docker.internal and its port.",
+  "fields": []
+}

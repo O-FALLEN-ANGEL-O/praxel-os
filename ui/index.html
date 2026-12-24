@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" data-theme="slate" data-wall="dark" data-style="home">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>PraxelOS</title>
+<meta name="description" content="Your server's own desktop">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#232C30">
+<script src="/js/boot.js"></script>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-512.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/barlow-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/shell.css">
+<link rel="stylesheet" href="/css/widgets.css">
+<link rel="stylesheet" href="/css/apps.css">
+<link rel="stylesheet" href="/css/os.css">
+<link rel="modulepreload" href="/js/core.js">
+<link rel="modulepreload" href="/js/art/objects.js">
+</head>
+<body>
+<div id="wall" aria-hidden="true"></div>
+<div id="root"></div>
+<div id="toasts" role="status" aria-live="polite" aria-atomic="false" aria-label="Messages"></div>
+<noscript><div class="notice"><h1>PraxelOS needs JavaScript</h1><p>Turn it on for this address, then load the page again.</p></div></noscript>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>

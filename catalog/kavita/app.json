@@ -1,0 +1,23 @@
+{
+  "name": "Kavita",
+  "tagline": "Library and reader for novels, comics and manga",
+  "category": "Reading",
+  "icon": "book-open",
+  "colors": [
+    "#FF453A",
+    "#BF5AF2"
+  ],
+  "port": 8220,
+  "ram_mb": 250,
+  "site": "https://www.kavitareader.com",
+  "notes": "Give every series a folder of its own. Your folder appears inside as /books.",
+  "fields": [
+    {
+      "key": "BOOKS",
+      "label": "Books folder",
+      "kind": "path",
+      "required": true,
+      "default": "/srv/books"
+    }
+  ]
+}

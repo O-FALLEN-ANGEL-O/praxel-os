@@ -1,0 +1,34 @@
+{
+  "name": "Nextcloud",
+  "tagline": "Files, calendar and contacts for all your devices",
+  "category": "Files",
+  "icon": "cloud",
+  "colors": [
+    "#0A84FF",
+    "#0EA5E9"
+  ],
+  "port": 8203,
+  "ram_mb": 600,
+  "site": "https://nextcloud.com",
+  "notes": "The first start takes a minute or two.",
+  "fields": [
+    {
+      "key": "DOMAIN",
+      "label": "Host name",
+      "default": "localhost",
+      "help": "The name you will open it with, such as cloud.example.com"
+    },
+    {
+      "key": "PROTOCOL",
+      "label": "Protocol",
+      "default": "",
+      "help": "Type https when it is behind Cloudflare, otherwise leave empty"
+    },
+    {
+      "key": "DB_PASSWORD",
+      "label": "Database password",
+      "kind": "password",
+      "generate": true
+    }
+  ]
+}

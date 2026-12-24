@@ -1,0 +1,86 @@
+# A tag such as v0.5.0 makes a release: the program for both kinds of server, the installer that belongs to exactly them,
+# the widgets for Windows, and their checksums. The jobs that build may only read. The one that publishes builds nothing.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+
+jobs:
+  server:
+    name: The programs for a server
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag is the version, and the version is described
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)"
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "The tag is $GITHUB_REF_NAME, but Cargo.toml says $version"; exit 1; }
+          awk -v v="## $version" '$0 == v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md >notes.md
+          [ -n "$(tr -d '[:space:]' <notes.md)" ] || { echo "CHANGELOG.md says nothing about $version"; exit 1; }
+      - run: rustup update stable --no-self-update && rustup default stable && rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
+      - run: cargo test --locked --target x86_64-unknown-linux-musl
+      - run: bash deploy/release.sh "$GITHUB_REPOSITORY"
+      - name: The installer works
+        run: bash tests/install.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: server
+          path: |
+            dist
+            notes.md
+          retention-days: 3
+
+  widgets:
+    name: The widgets for Windows
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal --no-self-update
+      - run: cargo +stable-x86_64-pc-windows-gnu test --locked --manifest-path desktop-widgets/Cargo.toml
+        env:
+          RUSTFLAGS: -C link-self-contained=yes # only with the linker that comes with Rust
+      - name: The program, which does not tell where it was built
+        run: |
+          $env:RUSTFLAGS = "-C link-self-contained=yes --remap-path-prefix=$HOME=/build --remap-path-prefix=$PWD=/praxel-os"
+          cargo +stable-x86_64-pc-windows-gnu build --release --locked --manifest-path desktop-widgets/Cargo.toml
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (Select-String -Path desktop-widgets/target/release/praxel-widgets.exe -Pattern $env:USERNAME -SimpleMatch -Quiet) { throw 'It names the account that built it' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: widgets
+          path: desktop-widgets/target/release/praxel-widgets.exe
+          retention-days: 3
+
+  publish:
+    name: The release
+    needs: [server, widgets]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # makes the release
+      id-token: write # signs which source the files were built from
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: server
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: widgets
+          path: dist
+      - run: cd dist && sha256sum praxel-widgets.exe >>SHA256SUMS && sha256sum --check SHA256SUMS
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/*
+      # A version such as 0.6.0-beta.1 is there to try, and the install command does not bring it to anyone.
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease=${{ contains(github.ref_name, '-') }} --title "PraxelOS ${GITHUB_REF_NAME#v}" --notes-file notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}

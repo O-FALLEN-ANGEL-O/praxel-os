@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Music</title>
+<link rel="stylesheet" href="sdk.css">
+<style>
+body{display:flex;flex-direction:column}main{flex:1;min-height:0;overflow:auto;padding:16px 18px}.top{padding:10px 14px;border-bottom:1px solid var(--border)}.top input{max-width:340px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:20px 30px;align-content:start}
+.album{min-width:0;border-top:2px solid var(--text);padding-top:9px}.album h2{display:grid;grid-template-columns:58px minmax(0,1fr);gap:0 13px;align-items:center;font-size:19px;margin-bottom:5px}.album h2 span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sleeve{display:block;width:100%;aspect-ratio:1;border:1.5px solid var(--edge)}
+.song{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:3px 8px;text-align:left;border-bottom:1px solid var(--border)}.song:last-child{border:0}.song:hover{background:var(--fill)}.song i{width:20px;flex:none;font:600 15px var(--plate);color:var(--muted);text-align:right}.song span{flex:1;min-width:0}
+.song.on{background:var(--text);color:var(--surface-1);font-weight:600}.song.on i{color:inherit}
+/* The deck: the record slides out of its sleeve and turns while it plays */
+footer{flex:none;background:var(--paint);color:var(--on-paint);border-top:1.5px solid var(--edge);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:116px minmax(0,1fr) auto;gap:2px 18px;align-items:center}
+#disc{position:relative;height:74px;grid-row:1/3}#disc .sleeve{position:absolute;left:0;top:0;width:74px;z-index:1}#disc .lp{position:absolute;left:42px;top:1px;width:72px;height:72px;animation:turn 1.8s linear infinite paused}.on #disc .lp{animation-play-state:running}@keyframes turn{to{rotate:1turn}}
+#now b{display:block;font:600 23px/1.1 var(--plate)}#now small{display:block;font-size:13.5px}
+.bar{display:flex;gap:10px;align-items:center;font:600 14px var(--plate);font-variant-numeric:tabular-nums}input[type=range]{flex:1;accent-color:var(--accent);min-width:0;min-height:26px}
+.keys{display:flex;gap:3px;grid-row:1/3;grid-column:3}.keys button{width:46px;height:44px;border-radius:3px;display:grid;place-items:center;background:#EFE8DA;color:#1D2529;box-shadow:inset 0 -4px 0 #C9B78F}.keys button:hover{background:#FFFDF7}.keys button:active,.keys [aria-pressed=true]{box-shadow:inset 0 3px 0 #C9B78F;padding-top:4px}.keys .go{width:62px;background:var(--accent);box-shadow:inset 0 -4px 0 rgb(0 0 0/.25)}.on .keys .go{box-shadow:inset 0 3px 0 rgb(0 0 0/.25);padding-top:4px}.keys svg{width:21px;height:21px;fill:currentColor;stroke:currentColor;stroke-width:1.6;stroke-linejoin:miter}.keys .ln{fill:none;stroke-width:2.2}.keys button:focus-visible{outline-color:var(--on-paint)}
+@media (pointer:coarse){.song{min-height:44px}}
+@media (max-width:640px){.top input{max-width:none}main{padding:14px}footer{grid-template-columns:96px minmax(0,1fr);gap:8px 12px}#disc{height:62px;grid-row:1}#disc .sleeve{width:62px}#disc .lp{left:33px;width:60px;height:60px}.bar{grid-column:1/-1}.keys{grid-column:1/-1;grid-row:3;justify-content:center}.keys button{flex:1;max-width:80px}}
+@media (max-height:420px){.top{padding:6px 14px}footer{padding-block:5px;grid-template-columns:auto minmax(0,1fr) auto}#disc{display:none}.keys{grid-row:1/3;grid-column:3}.bar{grid-column:1/3}#now{grid-column:1/3}#now small{display:none}}
+</style>
+<div class="top"><input type="search" id="find" placeholder="Find a song, album or artist" aria-label="Find music"></div>
+<main id="list"></main>
+<footer id="player" hidden><div id="disc" aria-hidden="true"></div><div id="now" role="status"></div>
+<div class="bar"><span id="at">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"><span id="len">0:00</span></div>
+<div class="keys"><button id="mix" aria-pressed="false" aria-label="Shuffle" title="Shuffle"><svg class="ln" viewBox="0 0 24 24"><path d="M2 17h4l9-10h6M2 7h4l2.6 3M12.6 14.5L15 17h6M18 3.5L21.5 7 18 10.5M18 13.5L21.5 17 18 20.5"/></svg></button><button id="back" aria-label="Previous" title="Previous"><svg viewBox="0 0 24 24"><path d="M20 4.5v15L9.5 12zM4 5h3v14H4z"/></svg></button><button id="play" class="go" aria-label="Play" title="Play"></button><button id="next" aria-label="Next" title="Next"><svg viewBox="0 0 24 24"><path d="M4 4.5v15L14.5 12zM17 5h3v14h-3z"/></svg></button></div></footer>
+<script src="sdk.js"></script><script src="app.js"></script></html>

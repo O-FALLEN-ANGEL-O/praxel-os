@@ -1,0 +1,14 @@
+services:
+  app:
+    image: sissbruecker/linkding:latest
+    restart: unless-stopped
+    ports:
+      - "${BIND}:${PORT}:9090"
+    environment:
+      LD_SUPERUSER_NAME: "${USER}"
+      LD_SUPERUSER_PASSWORD: "${PASSWORD}"
+    volumes:
+      - data:/etc/linkding/data
+
+volumes:
+  data:

@@ -1,0 +1,6 @@
+services:
+  app:
+    image: excalidraw/excalidraw:latest
+    restart: unless-stopped
+    ports:
+      - "${BIND}:${PORT}:80"

@@ -1,0 +1,15 @@
+services:
+  app:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    ports:
+      - "${BIND}:${PORT}:5432"
+    environment:
+      POSTGRES_USER: "${USER}"
+      POSTGRES_PASSWORD: "${PASSWORD}"
+      POSTGRES_DB: "${USER}"
+    volumes:
+      - data:/var/lib/postgresql/data
+
+volumes:
+  data:

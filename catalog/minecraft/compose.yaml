@@ -1,0 +1,15 @@
+services:
+  app:
+    image: itzg/minecraft-server:latest
+    restart: unless-stopped
+    ports:
+      - "${BIND}:${PORT}:25565"
+    environment:
+      EULA: "${EULA}"
+      MEMORY: "${MEMORY}"
+      TZ: "${TZ}"
+    volumes:
+      - data:/data
+
+volumes:
+  data:

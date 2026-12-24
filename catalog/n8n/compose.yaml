@@ -1,0 +1,17 @@
+services:
+  app:
+    image: n8nio/n8n:latest
+    restart: unless-stopped
+    ports:
+      - "${BIND}:${PORT}:5678"
+    environment:
+      GENERIC_TIMEZONE: "${TZ}"
+      TZ: "${TZ}"
+      WEBHOOK_URL: "${APP_URL}"
+      N8N_SECURE_COOKIE: "${SECURE}"
+      N8N_ENCRYPTION_KEY: "${KEY}"
+    volumes:
+      - data:/home/node/.n8n
+
+volumes:
+  data:

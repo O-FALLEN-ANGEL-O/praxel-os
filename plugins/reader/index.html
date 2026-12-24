@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Reader</title>
+<link rel="stylesheet" href="sdk.css">
+<style>
+body{display:flex;flex-direction:column}.top{display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);align-items:center}.top>input{max-width:300px}main{flex:1;min-height:0;overflow:auto;padding:18px}
+/* A shelf of bound books. The ribbon hangs as far down as you have read */
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:20px 20px;align-content:start}
+.book{text-align:left;min-width:0;display:grid;gap:7px}.cover{position:relative;display:block;aspect-ratio:3/4.1;background:linear-gradient(90deg,var(--b) 0 9%,var(--a) 9%);color:var(--c);border:1.5px solid var(--edge);border-radius:2px 4px 4px 2px;padding:16% 9% 0 18%;box-shadow:inset -4px 0 0 #F1E8D6}
+.cover b{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;font:600 20px/1.08 var(--plate);overflow-wrap:anywhere;padding-block:8px;border-block:2px solid;margin-right:6px}.cover i{position:absolute;left:18%;bottom:7%;font:600 13px/1 var(--plate)}
+.cover u{position:absolute;right:16%;top:-1.5px;width:14px;height:calc(14px + (100% - 24px)*var(--v));background:#C24A32;clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 7px),0 100%);box-shadow:inset 1.5px 0 #0002}.book:hover .cover{outline:2px solid var(--accent);outline-offset:2px}.book small{font-size:13.5px}
+main.reading{display:flex;flex-direction:column;overflow:hidden;padding:16px 20px 0;background:var(--well)}
+#text{flex:1;min-height:0;width:100%;max-width:1100px;margin:0 auto;overflow:hidden;columns:380px;column-gap:40px;column-fill:auto;font:400 var(--size,18px)/1.65 Georgia,"Iowan Old Style","Times New Roman",serif;overflow-wrap:anywhere}#text p,#text ul,#text ol,#text blockquote{margin:0 0 1em;text-wrap:wrap}#text h1,#text h2,#text h3{margin:1.1em 0 .5em;font-size:1.45em}#text>:first-child{margin-top:0}#text img{max-width:100%;max-height:calc(100vh - 170px);height:auto}#text a{color:inherit}#text pre{white-space:pre-wrap;font:.82em/1.5 var(--mono)}
+.reading nav{display:flex;gap:14px;align-items:center;justify-content:center;padding:8px 0 calc(8px + env(safe-area-inset-bottom));flex:none}.reading nav .muted{min-width:74px;text-align:center;font:600 16px var(--plate)}.top select{width:auto;max-width:46vw}.top b{flex:1;font:600 20px/1.1 var(--plate)}
+@media (max-width:640px){.top>input{max-width:none}}
+@media (max-width:420px){.shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}main{padding:14px}}
+/* No room for both: the chapter says more than the title */
+@media (max-width:560px){.top:has(select:not([hidden])) b{display:none}.top select{flex:1;max-width:none}}
+@media (max-height:420px){.top{padding:4px 12px}main.reading{padding-top:8px}.shelf{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.cover b{font-size:16px}#text img{max-height:calc(100vh - 110px)}}
+</style>
+<div class="top" id="top"></div><main id="main"></main>
+<script src="sdk.js"></script><script src="app.js"></script></html>

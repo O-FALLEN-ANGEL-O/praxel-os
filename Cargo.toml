@@ -1,0 +1,54 @@
+[package]
+name = "praxel-os"
+version = "0.5.0"
+edition = "2021"
+description = "PraxelOS: a self-hosted server desktop for your own Linux server"
+license = "Apache-2.0"
+
+[dependencies]
+aes-gcm = "0.10"
+argon2 = "0.5"
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio", "ws"] }
+base64 = "0.22"
+flate2 = "1"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std", "async-await"] }
+getrandom = "0.3"
+hmac = "0.12"
+include_dir = "0.7"
+libc = "0.2"
+p256 = { version = "0.13", features = ["ecdsa", "pkcs8"] }
+praxel-art = { path = "art" }
+praxel-icons = { path = "icons" }
+pty-process = { version = "0.5", features = ["async"] }
+rsa = { version = "0.9", default-features = false, features = ["sha2"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha1 = "0.10"
+sha2 = "0.10"
+signature = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "process", "fs", "io-util", "sync", "time", "signal"] }
+tokio-util = { version = "0.7", features = ["io"] }
+wasmi = "0.40"
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 4
+strip = true
+
+# The parts that draw, pack and check passwords are worth the space.
+[profile.release.package.praxel-art]
+opt-level = 3
+[profile.release.package.tiny-skia]
+opt-level = 3
+[profile.release.package.tiny-skia-path]
+opt-level = 3
+[profile.release.package.miniz_oxide]
+opt-level = 3
+[profile.release.package.argon2]
+opt-level = 3
+[profile.release.package.blake2]
+opt-level = 3

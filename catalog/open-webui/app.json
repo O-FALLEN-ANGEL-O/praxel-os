@@ -1,0 +1,27 @@
+{
+  "name": "Open WebUI",
+  "tagline": "Chat with AI models, hosted by you",
+  "category": "AI",
+  "icon": "message-circle",
+  "colors": [
+    "#64D2FF",
+    "#0A84FF"
+  ],
+  "port": 8207,
+  "ram_mb": 900,
+  "site": "https://openwebui.com",
+  "notes": "To use Ollama from this store, make Ollama reachable on all networks or point this at its address.",
+  "fields": [
+    {
+      "key": "OLLAMA",
+      "label": "Ollama address",
+      "default": "http://host.docker.internal:8208"
+    },
+    {
+      "key": "KEY",
+      "label": "Session key",
+      "kind": "password",
+      "generate": true
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+# Oracle Linux 9 with systemd, as on Oracle Cloud: the user is opc, and firewalld lets only SSH in.
+FROM oraclelinux:9
+RUN dnf install -y systemd openssh-server sudo firewalld iproute procps-ng hostname cronie && dnf clean all \
+ && useradd -m opc && echo 'opc ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/opc \
+ && systemctl enable sshd firewalld crond
+STOPSIGNAL SIGRTMIN+3
+CMD ["/sbin/init"]

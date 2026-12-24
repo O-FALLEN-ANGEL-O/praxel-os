@@ -1,0 +1,23 @@
+{
+  "name": "Vaultwarden",
+  "tagline": "Password vault that works with the Bitwarden apps",
+  "category": "Security",
+  "icon": "key-round",
+  "colors": [
+    "#0A84FF",
+    "#1D4ED8"
+  ],
+  "port": 8202,
+  "ram_mb": 80,
+  "site": "https://github.com/dani-garcia/vaultwarden",
+  "notes": "The vault only opens over https. Set its web address before you use it. After creating your account, set SIGNUPS to false in the app's settings.",
+  "fields": [
+    {
+      "key": "SIGNUPS",
+      "label": "Allow new accounts",
+      "kind": "text",
+      "default": "true",
+      "help": "true for the first sign-up, then false"
+    }
+  ]
+}

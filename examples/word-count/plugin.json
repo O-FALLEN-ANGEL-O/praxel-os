@@ -1,0 +1,1 @@
+{ "id": "word-count", "name": "Word count", "about": "Counts words, on the server in WebAssembly", "version": "1.0.0", "icon": "file-text", "needs": [], "wasm": "count.wasm" }

@@ -1,0 +1,24 @@
+{
+  "name": "Jellyfin",
+  "tagline": "Stream your own films, shows and music",
+  "category": "Media",
+  "icon": "clapperboard",
+  "colors": [
+    "#BF5AF2",
+    "#5E5CE6"
+  ],
+  "port": 8204,
+  "ram_mb": 500,
+  "site": "https://jellyfin.org",
+  "notes": "Your films folder appears inside Jellyfin as /media.",
+  "fields": [
+    {
+      "key": "MEDIA",
+      "label": "Media folder",
+      "kind": "path",
+      "required": true,
+      "default": "/srv/media",
+      "help": "A folder on this server. Docker creates it if needed"
+    }
+  ]
+}

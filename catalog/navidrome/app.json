@@ -1,0 +1,23 @@
+{
+  "name": "Navidrome",
+  "tagline": "Your music collection, streamed anywhere",
+  "category": "Media",
+  "icon": "music",
+  "colors": [
+    "#FF375F",
+    "#BF5AF2"
+  ],
+  "port": 8219,
+  "ram_mb": 80,
+  "site": "https://www.navidrome.org",
+  "notes": "",
+  "fields": [
+    {
+      "key": "MUSIC",
+      "label": "Music folder",
+      "kind": "path",
+      "required": true,
+      "default": "/srv/music"
+    }
+  ]
+}

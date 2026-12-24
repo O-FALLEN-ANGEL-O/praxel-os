@@ -1,0 +1,14 @@
+[package]
+name = "praxel-art"
+version = "0.5.0"
+edition = "2021"
+description = "Draws the PraxelOS wallpapers as flat-ink prints, at the size of your screen"
+license = "Apache-2.0"
+
+[dependencies]
+png = "0.17"
+tiny-skia = { version = "0.11", default-features = false, features = ["std", "simd", "png-format"] }
+
+[profile.dev]
+opt-level = 2
+debug = 0

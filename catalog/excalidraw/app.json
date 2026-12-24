@@ -1,0 +1,15 @@
+{
+  "name": "Excalidraw",
+  "tagline": "Hand-drawn style whiteboard",
+  "category": "Productivity",
+  "icon": "pen-tool",
+  "colors": [
+    "#9B8CFF",
+    "#BF5AF2"
+  ],
+  "port": 8225,
+  "ram_mb": 10,
+  "site": "https://excalidraw.com",
+  "notes": "Drawings stay in your browser: save files you want to keep.",
+  "fields": []
+}

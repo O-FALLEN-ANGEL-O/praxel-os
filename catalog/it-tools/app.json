@@ -1,0 +1,15 @@
+{
+  "name": "IT Tools",
+  "tagline": "Handy converters and generators for developers",
+  "category": "Developer",
+  "icon": "wrench",
+  "colors": [
+    "#4FB3A9",
+    "#30D158"
+  ],
+  "port": 8224,
+  "ram_mb": 10,
+  "site": "https://it-tools.tech",
+  "notes": "",
+  "fields": []
+}

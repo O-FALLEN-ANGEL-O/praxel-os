@@ -1,0 +1,15 @@
+services:
+  app:
+    image: gitea/gitea:1
+    restart: unless-stopped
+    ports:
+      - "${BIND}:${PORT}:3000"
+    environment:
+      TZ: "${TZ}"
+      GITEA__server__ROOT_URL: "${APP_URL}"
+      GITEA__server__DISABLE_SSH: "true"
+    volumes:
+      - data:/data
+
+volumes:
+  data:

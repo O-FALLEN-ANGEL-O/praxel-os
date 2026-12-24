@@ -1,0 +1,3 @@
+# Only the finished programs go into the image.
+*
+!dist/praxel-os-*

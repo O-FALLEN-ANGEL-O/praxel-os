@@ -1,0 +1,14 @@
+services:
+  app:
+    image: codercom/code-server:latest
+    restart: unless-stopped
+    ports:
+      - "${BIND}:${PORT}:8080"
+    environment:
+      TZ: "${TZ}"
+      PASSWORD: "${PASSWORD}"
+    volumes:
+      - home:/home/coder
+
+volumes:
+  home:

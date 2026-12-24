@@ -1,0 +1,6 @@
+# Debian 13 with systemd, as many cheap servers come: only root, no sudo, and hardly any tools.
+FROM debian:13
+RUN apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -yq --no-install-recommends \
+      systemd systemd-sysv dbus iproute2 iptables openssh-server curl ca-certificates
+STOPSIGNAL SIGRTMIN+3
+CMD ["/sbin/init"]

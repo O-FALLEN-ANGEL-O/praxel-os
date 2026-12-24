@@ -1,0 +1,94 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: The program
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: The shell scripts have no mistakes
+        run: shellcheck -S warning deploy/*.sh tests/*.sh
+      - name: Neither have the pages and the tests
+        # Given the file itself, Node overlooks mistakes in a module that ends in .js. Given its text, it finds them.
+        run: |
+          find ui/js ui/sw.js src tests deploy plugins examples \( -name '*.js' -o -name '*.mjs' \) -print0 |
+            while IFS= read -r -d '' f; do
+              node --input-type=module --check <"$f" || { echo "The mistake is in $f"; exit 1; }
+            done
+      - run: node tests/join.mjs
+      - run: rustup update stable --no-self-update && rustup default stable && rustup target add x86_64-unknown-linux-musl
+      - run: for m in . art icons desktop-widgets; do cargo fmt --manifest-path "$m/Cargo.toml" -- --check; done
+      - run: cargo test --locked --target x86_64-unknown-linux-musl
+      - run: cargo test --locked --manifest-path art/Cargo.toml
+      - run: cargo test --locked --manifest-path icons/Cargo.toml
+      - name: It builds
+        run: |
+          cargo build --release --locked --target x86_64-unknown-linux-musl
+          mkdir -p dist && cp target/x86_64-unknown-linux-musl/release/praxel-os dist/praxel-os-x86_64
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: program
+          path: dist/praxel-os-x86_64
+          retention-days: 3
+
+  server:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        linux: [ubuntu, oracle, debian]
+    name: On ${{ matrix.linux }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      LINUX: ${{ matrix.linux }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: program
+          path: dist
+      - name: Install, update and remove it
+        run: bash tests/install.sh
+      - name: Every feature
+        run: |
+          bash tests/server.sh up
+          bash tests/server.sh test
+          bash tests/server.sh test account
+          bash tests/server.sh fresh
+          bash tests/server.sh test update
+      - name: Every attack
+        run: bash tests/server.sh fresh && bash tests/server.sh attack
+
+  widgets:
+    name: The widgets for Windows
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal --no-self-update
+      - run: cargo +stable-x86_64-pc-windows-gnu test --locked --manifest-path desktop-widgets/Cargo.toml
+        env:
+          RUSTFLAGS: -C link-self-contained=yes # only with the linker that comes with Rust

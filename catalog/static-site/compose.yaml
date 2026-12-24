@@ -1,0 +1,8 @@
+services:
+  app:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+      - "${BIND}:${PORT}:80"
+    volumes:
+      - "${FOLDER}:/usr/share/nginx/html:ro"

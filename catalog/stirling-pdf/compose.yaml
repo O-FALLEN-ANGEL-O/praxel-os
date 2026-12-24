@@ -1,0 +1,11 @@
+services:
+  app:
+    image: stirlingtools/stirling-pdf:latest
+    restart: unless-stopped
+    ports:
+      - "${BIND}:${PORT}:8080"
+    volumes:
+      - config:/configs
+
+volumes:
+  config:

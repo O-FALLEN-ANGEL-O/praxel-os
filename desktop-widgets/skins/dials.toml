@@ -1,0 +1,71 @@
+name = "Dials"
+width = 330
+height = 132
+background = "#12151DD9"
+border = "#FFFFFF1F"
+radius = 18
+
+[[item]]
+type = "ring"
+x = 24
+y = 16
+w = 74
+value = "cpu"
+[[item]]
+text = "{cpu}%"
+font = "semibold"
+size = 16
+x = 61
+y = 45
+align = "center"
+[[item]]
+text = "Processor"
+size = 12.5
+x = 61
+y = 102
+align = "center"
+color = "muted"
+
+[[item]]
+type = "ring"
+x = 128
+y = 16
+w = 74
+value = "mem"
+color = "#5AA9F8"
+[[item]]
+text = "{mem}%"
+font = "semibold"
+size = 16
+x = 165
+y = 45
+align = "center"
+[[item]]
+text = "Memory"
+size = 12.5
+x = 165
+y = 102
+align = "center"
+color = "muted"
+
+[[item]]
+type = "ring"
+x = 232
+y = 16
+w = 74
+value = "disk.c"
+color = "#5BC98C"
+[[item]]
+text = "{disk.c}%"
+font = "semibold"
+size = 16
+x = 269
+y = 45
+align = "center"
+[[item]]
+text = "Disk C"
+size = 12.5
+x = 269
+y = 102
+align = "center"
+color = "muted"

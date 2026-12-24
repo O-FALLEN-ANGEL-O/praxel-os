@@ -1,0 +1,1 @@
+{ "id": "library", "name": "Library", "about": "Browse and play your videos and photos, and mark what you have seen", "version": "1.0.0", "icon": "clapperboard", "needs": ["files"], "folder": "~/Videos" }

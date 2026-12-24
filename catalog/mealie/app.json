@@ -1,0 +1,15 @@
+{
+  "name": "Mealie",
+  "tagline": "Recipes, meal plans and shopping lists",
+  "category": "Productivity",
+  "icon": "chef-hat",
+  "colors": [
+    "#FF9F0A",
+    "#7BC47F"
+  ],
+  "port": 8227,
+  "ram_mb": 250,
+  "site": "https://mealie.io",
+  "notes": "First sign-in: changeme@example.com with password MyPassword. Change both immediately.",
+  "fields": []
+}

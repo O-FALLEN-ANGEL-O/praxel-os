@@ -1,0 +1,11 @@
+services:
+  app:
+    image: neosmemo/memos:stable
+    restart: unless-stopped
+    ports:
+      - "${BIND}:${PORT}:5230"
+    volumes:
+      - data:/var/opt/memos
+
+volumes:
+  data:

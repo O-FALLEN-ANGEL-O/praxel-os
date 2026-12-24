@@ -1,0 +1,21 @@
+# Every skin is a text file like this. Change it, save it, and the widget updates by itself.
+# All the values you can show are listed in the guide, docs/desktop-widgets.md.
+name = "Clock"
+width = 380
+height = 150
+
+[[item]]
+text = "{time:HH:mm}"
+font = "light"
+size = 104
+x = 190
+y = 2
+align = "center"
+
+[[item]]
+text = "{time:dddd, d MMMM}"
+size = 21
+x = 190
+y = 118
+align = "center"
+color = "#F4F5F9D9"

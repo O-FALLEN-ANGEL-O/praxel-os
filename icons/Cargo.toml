@@ -1,0 +1,16 @@
+[package]
+name = "praxel-icons"
+version = "0.5.0"
+edition = "2021"
+description = "Opens icon packs for Android, Material icons, Linux themes and loose files, and finds the right icon for every app"
+license = "Apache-2.0"
+
+[dependencies]
+base64 = "0.22"
+flate2 = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.dev]
+opt-level = 1
+debug = 0

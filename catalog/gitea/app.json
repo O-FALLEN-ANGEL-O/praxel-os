@@ -1,0 +1,15 @@
+{
+  "name": "Gitea",
+  "tagline": "Your own private Git hosting",
+  "category": "Developer",
+  "icon": "git-branch",
+  "colors": [
+    "#7BC47F",
+    "#0A8F4A"
+  ],
+  "port": 8205,
+  "ram_mb": 200,
+  "site": "https://about.gitea.com",
+  "notes": "Uses https for clone and push. The first page you see is its setup.",
+  "fields": []
+}

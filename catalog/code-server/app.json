@@ -1,0 +1,22 @@
+{
+  "name": "code-server",
+  "tagline": "VS Code in your browser, on any device",
+  "category": "Developer",
+  "icon": "code-xml",
+  "colors": [
+    "#5E5CE6",
+    "#0A84FF"
+  ],
+  "port": 8209,
+  "ram_mb": 500,
+  "site": "https://github.com/coder/code-server",
+  "notes": "Sign in with the password shown in this app's settings.",
+  "fields": [
+    {
+      "key": "PASSWORD",
+      "label": "Password",
+      "kind": "password",
+      "generate": true
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Uptime Kuma",
+  "tagline": "Watch your sites and get told when they go down",
+  "category": "Monitoring",
+  "icon": "activity",
+  "colors": [
+    "#30D158",
+    "#0A8F4A"
+  ],
+  "port": 8201,
+  "ram_mb": 200,
+  "site": "https://github.com/louislam/uptime-kuma",
+  "notes": "Open it once right away to create your admin account.",
+  "fields": []
+}
