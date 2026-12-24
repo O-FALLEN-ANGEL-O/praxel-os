@@ -68,7 +68,7 @@ if (only.includes('account')) { await account().catch((e) => ok('account finishe
 const sudo = me === 'root' ? '' : 'sudo ', calm = (f) => f().catch(() => null), up = async (path, body) => raw(`files/upload?${new URLSearchParams({ path, replace: '1' })}`, { method: 'POST', body });
 const till = async (f, max = 60) => { for (const end = Date.now() + max * 1000; Date.now() < end; await wait(200)) if (await calm(f)) return true; return false; };
 /** Only PraxelOS itself dies, as when memory runs out. What it started goes on. */
-let crashes = 0; const crash = () => { crashes++; return typed(`${sudo}systemctl kill --kill-who=main -s KILL praxel-os`, { cwd: '/tmp' }); };
+let crashes = 0; const crash = (first = '') => { crashes++; return typed(`${first}${sudo}systemctl kill --kill-who=main -s KILL praxel-os`, { cwd: '/tmp' }); };
 const tidying = (what, over) => till(async () => (await api('jobs')).some((j) => j.title === `Tidy up after: ${what}` && (!over || j.status !== 'running'))), tidied = (what) => tidying(what, true);
 const quiet = () => api('messages', { method: 'DELETE' }), news = async () => (await api('messages')).inbox.map((m) => m.title);
 /** An app with so much data that something can be stopped in the middle. */
@@ -79,17 +79,17 @@ async function much() {
   const compose = 'services:\n  app:\n    image: alpine:3\n    init: true\n    command: ["sleep", "99999"]\n    volumes: ["data:/data"]\nvolumes:\n  data:\n'; await works('an app with much data runs', post('apps/custom', { name: 'Much data', compose, env: '', port: 9002, url: '', icon: 'package', colors: ['#112233', '#445566'] }, 'PUT'));
   const it = (await all()).find((x) => x.project === `praxel-${id}`).name, whole = async () => (await said(`docker exec ${it} stat -c size=%s /data/big`)).includes(`size=${size}`), files = async () => (await calm(() => inside(place))) || [];
   await said(`docker exec ${it} sh -c "head -c ${size} /dev/urandom > /data/big"`, 60); ok('it has its data', await whole());
-  /** The container that unpacks stands still until go(). The one that only looks at the archive does not count. */
+  /** The container that packs or unpacks stands still until go(), or a fast computer is done too soon. The one that only looks at the archive does not count. */
   const hold = () => till(async () => { await touch((await helpers()).find((x) => !x.endsWith('-look')), 'pause'); return true; }, 30), go = async () => { for (const x of await helpers()) await touch(x, 'unpause'); };
   return { id, place, state, act, helpers, whole, files, hold, go, end: async () => { await works('the app is erased', act('erase')); await gone(place); } };
 }
 const CUT = {
   /** An app stands still while it is copied. It has to run again whatever happens meanwhile, and no half copy may stay. */
   async copy() {
-    const { id, state, act, helpers, files, end } = await much(), half = () => till(async () => (await files()).some((x) => x.name.endsWith('.part') && x.size > 1e6), 30), offered = async () => (await api(`apps/${id}`)).backups.map((x) => x.file), none = async () => [...await files(), ...await helpers()].map((x) => x.name || x);
-    let r = await act('backup'); ok('half a copy is there', await half()); ok('the app stands still meanwhile', await state() === 'stopped', await state()); ok('that copy is not offered yet', !(await offered()).length, await offered()); await fails('the server does not restart in the middle of it', 409, () => post('power', { action: 'reboot' }));
-    await api(`jobs/${r.job}`, { method: 'DELETE' }); r = await job(r); ok('a backup can be cancelled', r.status === 'cancelled', r); ok('then the app runs again', await state() === 'running', await state()); ok('and nothing of the backup stays', !(await none()).length, await none());
-    await quiet(); await act('backup'); await half(); await crash(); await tidied('Back up Much data'); ok('after a crash in the middle of a backup the app runs again', await state() === 'running', await state()); ok('nothing of that one stays either', !(await none()).length, await none()); ok('and a message says so', (await news()).includes('Not finished: Back up Much data'), await news());
+    const { id, state, act, helpers, files, hold, go, end } = await much(), half = () => till(async () => (await files()).some((x) => x.name.endsWith('.part') && x.size > 1e6), 30), offered = async () => (await api(`apps/${id}`)).backups.map((x) => x.file), none = async () => [...await files(), ...await helpers()].map((x) => x.name || x);
+    let r = await act('backup'); ok('half a copy is there', await half()); await hold(); ok('the app stands still meanwhile', await state() === 'stopped', await state()); ok('that copy is not offered yet', !(await offered()).length, await offered()); await fails('the server does not restart in the middle of it', 409, () => post('power', { action: 'reboot' }));
+    await go(); await api(`jobs/${r.job}`, { method: 'DELETE' }); r = await job(r); ok('a backup can be cancelled', r.status === 'cancelled', r); ok('then the app runs again', await state() === 'running', await state()); ok('and nothing of the backup stays', !(await none()).length, await none());
+    await quiet(); await act('backup'); await half(); await hold(); await crash(`docker unpause ${(await helpers())[0]}; `); await tidied('Back up Much data'); ok('after a crash in the middle of a backup the app runs again', await state() === 'running', await state()); ok('nothing of that one stays either', !(await none()).length, await none()); ok('and a message says so', (await news()).includes('Not finished: Back up Much data'), await news());
     const j = await works('the next backup works', act('backup')); ok('and is offered', (await offered()).length === 1, j); await end();
   },
   /** An app has no files for a moment while they are put back. Until all are there it must not run: one that syncs would tell your other devices that the rest was deleted. */
