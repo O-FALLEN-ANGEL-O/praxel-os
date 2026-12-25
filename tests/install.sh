@@ -56,7 +56,9 @@ mkdir "$kit/damaged"; cp "$kit/new/praxel-os-$arch" "$kit/damaged/"; printf 'x' 
 sed "s#http://$ip/new'#http://$ip/damaged'#" "$kit/new/install.sh" >"$kit/damaged/install.sh"
 printf 'server { listen 80; root /www; location ~ ^/latest/download/(.+)$ { return 302 /new/$1; } }\n' >"$kit/default.conf"
 docker cp -q "$kit/default.conf" "$web:/etc/nginx/conf.d/default.conf"; docker cp -q "$kit" "$web:/www"
-docker exec "$web" sh -c 'chmod -R a+rX /www && nginx -s reload' >/dev/null 2>&1
+# It was only just started, and may not take orders yet.
+docker exec "$web" sh -c 'chmod -R a+rX /www; for _ in $(seq 40); do nginx -s reload && exit; sleep 0.25; done; exit 1' >/dev/null 2>&1 ||
+  { echo "The web server for the test does not start" >&2; exit 1; }
 for _ in $(seq 20); do inside curl -fs -o /dev/null "http://$ip/latest/download/install.sh" -L && break; sleep 0.3; done
 
 echo "-- the first time"
