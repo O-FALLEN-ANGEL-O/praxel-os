@@ -237,9 +237,9 @@ const G = {
     ok('where the next version comes from is an address and nothing else', i.installer == null || /^https?:\/\/[\w.~:/%@+-]+\/install\.sh$/.test(i.installer), i.installer);
     const m = await api('metrics'); ok('live numbers', m.mem.total > 0 && m.now.cpu !== undefined, m); ok('an open page can tell that PraxelOS was updated', !!i.version && m.version === i.version && (await (await fetch(`${base}/`)).text()).includes(`/v/${m.build}/`), [m.version, i.version]); ok('history', (await api('metrics/recent')).length !== 0);
     ok('processes', JSON.stringify(await api('processes')).includes('praxel-os'));
-    const s = await api('services'), cron = s.some((x) => x.name === 'crond.service') ? 'crond.service' : 'cron.service'; ok('services', s.some((x) => x.name === cron && x.active === 'active'), s.slice(0, 3));
+    const s = await api('services'), cron = s.some((x) => x.name === 'crond.service') ? 'crond.service' : 'cron.service', runs = () => till(async () => (await api('services')).find((x) => x.name === cron).active === 'active', 10); ok('services', await runs(), s.filter((x) => x.name === cron)); // with patience: another group sets the time zone, and that starts it anew
     await post('services', { name: cron, action: 'stop' }); ok('stop a service', (await api('services')).find((x) => x.name === cron).active !== 'active');
-    await post('services', { name: cron, action: 'start' }); ok('start a service', (await api('services')).find((x) => x.name === cron).active === 'active');
+    await post('services', { name: cron, action: 'start' }); ok('start a service', await runs());
     await fails('the web desktop cannot stop itself', 409, () => post('services', { name: 'praxel-os.service', action: 'stop' }));
     await fails('service names cannot be flags', 400, () => post('services', { name: '--all', action: 'stop' }));
     ok('logs', (await api('logs?unit=' + cron)).text.length > 0);
