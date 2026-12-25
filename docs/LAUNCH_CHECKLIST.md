@@ -1,11 +1,11 @@
 # Launch checklist
 
-PraxelOS 0.5.0, checked on 24 December 2026 with the finished programs on disposable servers: Ubuntu 24.04, Oracle Linux 9 and Debian 13, where root is the only account. The Arm program, which Oracle's free servers need, ran in an emulator (`bash tests/server.sh arm`).
+PraxelOS 0.6.0, checked on 25 December 2026 with the finished programs on disposable servers: Ubuntu 24.04, Oracle Linux 9 and Debian 13, where root is the only account. All three ran on an Intel processor and, at GitHub, on a real Arm one, the kind Oracle's free servers have.
 
-- Every feature was tried on all four (`bash tests/server.sh test`): about 280 checks on each, and 15 for signing in.
-- On the first three, 51 checks stop the server in the middle of a task or an update.
-- The installer has its own test (`bash tests/install.sh`), with 53 to 56 checks on each of the three systems.
-- Moving to a new server, and getting everything back when the old one is gone, went by the lines of the guide: 37 checks.
+- Every feature was tried on all six (`bash tests/server.sh test`): 342 to 345 checks on each, and 15 for signing in.
+- On each of them, 51 checks stop the server in the middle of a task or an update.
+- The installer has its own test (`bash tests/install.sh`), with 53 to 56 checks on each of the six.
+- Moving to a new server, and getting everything back when the old one is gone, went by the lines of the guide: 42 checks.
 
 All of them passed in the end. Some had to be repeated: now and then the computer they ran on lost a connection to its test server, and a few checks were wrong themselves.
 
@@ -145,12 +145,12 @@ The first two were in 0.5.0 as well.
 
 `bash tests/server.sh attack` runs these against a disposable server, never a real one.
 
-The finished programs were attacked on all four: 86 attempts each, none got in. One of them does not apply to the Debian server, because PraxelOS runs as root there, and root may read every file. In an earlier run on Ubuntu, refusing the enormous archives took longer than the 15 seconds the script allows. It never happened again: 126 more tries took 0.6 seconds at most.
+The finished programs were attacked on all six: 118 to 119 attempts each, none got in. One of them does not apply to the Debian server, because PraxelOS runs as root there, and root may read every file.
 
 | Attack | Result |
 | --- | --- |
 | **Without an account** | |
-| the list of calls is complete (138) | ✅ held |
+| the list of calls is complete (151) | ✅ held |
 | every call without a sign-in answers 401 | ✅ held |
 | every call with an invented sign-in answers 401 | ✅ held |
 | every call with a stolen cookie but not the page key answers 401 | ✅ held |
@@ -164,6 +164,34 @@ The finished programs were attacked on all four: 86 attempts each, none got in. 
 | a finished server cannot be set up again | ✅ held |
 | a stranger cannot make the server draw what they like | ✅ held |
 | and it draws them only a few sizes | ✅ held |
+| **Other people here** | |
+| an administrator with a first password gets nowhere before they changed it (135 calls) | ✅ held |
+| neither does a guest | ✅ held |
+| a guest is refused everything that is not for guests (111 calls) | ✅ held |
+| what a guest is told about the server is little | ✅ held |
+| a guest cannot write themselves another role or more apps | ✅ held |
+| only real pictures count as one of a person | ✅ held |
+| devices and pictures of the owner are out of reach for both | ✅ held |
+| a guest cannot have the server fetch something from inside | ✅ held |
+| the address of an add-on stays with the person who opened it | ✅ held |
+| a guest cannot join a terminal of the owner | ✅ held |
+| a cookie of one person and the page key of another open nothing | ✅ held |
+| an administrator cannot make, change or remove administrators or the owner | ✅ held |
+| an invented person leads to no file | ✅ held |
+| nobody gets an empty name, or one that looks like somebody else | ✅ held |
+| a wrong password tells nobody which names exist | ✅ held |
+| nor does the time it takes | ✅ held |
+| nor does being locked out | ✅ held |
+| and the owner still gets in from the same address | ✅ held |
+| one address cannot go on with ever new names | ✅ held |
+| and locks out nobody elsewhere by that | ✅ held |
+| someone who is no administrator any more loses the terminal that is open | ✅ held |
+| and everything else | ✅ held |
+| someone who is locked out is out on every device | ✅ held |
+| and does not get back in with the right password | ✅ held |
+| a stranger does not learn that an account is locked | ✅ held |
+| someone who was removed is out, with their cookie and their password | ✅ held |
+| and nothing of theirs stays on the server | ✅ held |
 | **Other websites** | |
 | a website cannot send a change with your cookie and key | ✅ held |
 | nor from a sandboxed frame (Origin: null) | ✅ held |
@@ -242,7 +270,13 @@ The finished programs were attacked on all four: 86 attempts each, none got in. 
 | 40 guesses at the same moment count as five | ✅ held |
 | even the right password waits then | ✅ held |
 | someone else can still sign in | ✅ held |
-| changing address does not help: all of them share a limit | ✅ held |
+| changing address does not help: all of them share a limit, also with the help of a guest | ✅ held |
+| a browser that was here before still gets in while strangers guess | ✅ held |
+| what it is known by opens nothing, and only the sign-in sees it | ✅ held |
+| nobody can make one up | ✅ held |
+| the one of a guest does not help against the owner | ✅ held |
+| a new password ends what browsers were known by, so nobody can collect it | ✅ held |
+| and its own tries are limited too | ✅ held |
 | the password question inside is limited too | ✅ held |
 | a device that is signed in keeps working meanwhile | ✅ held |
 
@@ -252,14 +286,14 @@ Measured in a browser on an old, busy laptop, through an SSH tunnel as in the gu
 
 | | Item | Note |
 |---|---|---|
-| ✅ | First visit | 47 files, 335 KB. The sign-in page shows after 1.1 to 1.4 seconds and does not wait for the desktop, whose files come while you type your password. On the slow phone it shows after 2.1, the middle of ten tries (limit: 2.5) |
-| ✅ | Every visit after that | 12 KB, because the files and your icons stay in the browser until something changes. Shown after 0.3 to 0.6 seconds and complete after 0.6, on the slow phone 0.5 and 1.9. The desktop does not wait for Docker: it opens with the apps as they were and asks again right after |
-| ✅ | Nothing jumps | Layout shift 0.001 at most (limit: 0.1) |
-| ⏳ | Answer to a click | An app works 0.01 to 0.06 seconds before it shows, Settings 0.15 to 0.5. On this laptop the picture changed after 0.05 to 0.4 seconds, on the slow phone after 0.1 to 0.8. The goal is 0.2, and an app that opens for the first time often misses it |
+| ✅ | First visit | 58 files, 430 to 460 KB. The sign-in page does not wait for the desktop, whose files come while you type your password. The laptop it was measured on was short of memory this time, so these are long times: the page shows after 1.8 to 2.5 seconds, on the slow phone after 2.4, the middle of nine tries (limit: 2.5). 0.5.0 takes 2.4 there too |
+| ✅ | Every visit after that | 12 KB, because the files and your icons stay in the browser until something changes. Shown after 0.4 seconds and complete after 0.9, on the slow phone 0.6 to 1.1 and 1.8 to 2.7. The desktop does not wait for Docker: it opens with the apps as they were and asks again right after |
+| ✅ | Nothing jumps | Layout shift 0.015 at most (limit: 0.1) |
+| ⏳ | Answer to a click | The first app that opens shows after 0.2 seconds on this laptop, and after 0.2 to 0.7 on the slow phone. The goal is 0.2, so on a phone an app that opens for the first time often misses it |
 | ✅ | Wallpaper | Drawn for the size of the screen: 27 to 96 KB on a computer, 18 to 63 KB on a phone |
 | ✅ | Packing | Everything is compressed. The terminal and the logos of the store's apps load when they are needed |
 | ✅ | Adding an icon pack | 23,700 icons are read and in their places after 6 seconds |
-| ✅ | On the server | One program of 9.4 MB (8.4 for Arm) that uses about 6 to 9 MB of memory, 15 while it works with a pack of 23,700 icons |
+| ✅ | On the server | One program of 9.9 MB (8.9 for Arm) that uses about 9 to 10 MB of memory, 15 while it works with a pack of 23,700 icons |
 | ➖ | Database indexes, connection pools, a network of copies (CDN) | No database, a handful of people |
 
 ## 4. Search engines
@@ -283,14 +317,14 @@ Measured in a browser on an old, busy laptop, through an SSH tunnel as in the gu
 | ✅ | Forgotten password | The owner or an administrator gives a new first password. For the owner: `sudo /usr/local/bin/praxel-os reset-login` on the server |
 | ✅ | Empty, waiting and error states | Each app has its own, in plain words, with the next step |
 | ✅ | Settings stay | On the server, the same on every device. Two devices that change them at the same time do not undo each other: `node tests/join.mjs` tries 4,000 such pairs |
-| ✅ | Fits every screen | 54 views in all ten looks at 320×568, 360×640, 390×844, 844×390, 768×1024, 820×1180, 1180×820, 1366×768 and 1920×1080: nothing is cut off and no page scrolls. Windows were also tried in a quarter of the screen and at the smallest size they can have, and a phone with its keyboard open |
-| ✅ | Larger text | 54 views in all ten looks with everything at 140%: nothing is cut off. A small screen enlarges only as far as everything still fits, and the setting says so |
+| ✅ | Fits every screen | 57 views, and 27 pages and dialogs that are new in 0.6.0, at 320×568, 360×640, 390×844, 844×390, 768×1024, 820×1180, 1180×820, 1366×768 and 1920×1080: nothing is cut off and no page scrolls. In the other nine looks all of them were laid out again on a phone and on a computer. The sign-in page and the first start fit 320×460 too. Windows were also tried in a quarter of the screen and at the smallest size they can have, and a phone with its keyboard open |
+| ✅ | Larger text | The same pages with everything at 140%, on a phone and on a computer, and the first start in ten looks: nothing is cut off. A small screen enlarges only as far as everything still fits, and the setting says so |
 | ✅ | The look of the whole system | 62 steps clicked through by a script: every look puts on its bars, menus, window buttons, icons, typeface and wallpaper, keeps what you change in it, and **Undo** works. 120 mixes of look, layout and place of the shelf were laid out on five screens without anything covering anything else |
 | ✅ | Icon packs | Tried as they are downloaded: Google's Material Symbols and Material Icons, Material Design Icons, Bootstrap Icons, a Gnome theme and a coloured file theme. The Android format was tried with a pack made for the test |
 | ⏳ | An icon pack from an app store | Not tried. If one is refused or looks wrong, PraxelOS says why and **Undo** brings the old icons back |
 | ✅ | Messages | In PraxelOS, and through ntfy, Telegram, email, WhatsApp or a webhook |
 | ⏳ | Services with a real account | Cloudflare, Tailscale, Telegram, WhatsApp, email and paid AI services were only tried against stand-ins |
-| ⏳ | A real Oracle server | The deploy command ran on both test servers, from nothing and as an update. With a copy of the firewall rules that Oracle's Ubuntu servers start with, an app installs, reaches the internet and is back after a restart. Oracle's own network, SELinux (which Oracle Linux has switched on) and a real Arm processor could not be tried |
+| ⏳ | A real Oracle server | The deploy command ran on both test servers, from nothing and as an update. With a copy of the firewall rules that Oracle's Ubuntu servers start with, an app installs, reaches the internet and is back after a restart. Oracle's own network and SELinux (which Oracle Linux has switched on) could not be tried |
 | ⏳ | What projects of your own store | Files a project saves in `/data` stay between its versions, but **Backups** has no kind for them yet. The settings of a project say so |
 | ⏳ | The apps in the store | All 30 definitions are valid for Docker, and `node tests/images.mjs` finds every image for Arm and for x86. Only Memos and an app from a Compose file of its own were really installed, stopped, backed up, restored and removed |
 
@@ -307,9 +341,9 @@ Measured in a browser on an old, busy laptop, through an SSH tunnel as in the gu
 
 | | Item | Note |
 |---|---|---|
-| ✅ | Contrast | At least 4.5 to 1 for all text, measured in 54 views of each of the ten looks, light and dark, and all 54 again in Black (Windows 11, KDE Plasma) and High contrast (macOS, Windows 95, Android). Windows' own high-contrast colours work in all of them too |
-| ✅ | Keyboard | Everything can be reached, the focus is always visible and its ring is never cut off (checked in all 54 views of five looks), dialogs hold it and give it back. Ctrl+K opens anything |
-| ✅ | Touch | Buttons, fields and lists are at least 44 pixels high on phones and tablets. Rows inside a widget are 36, the list of categories in the App Store is 37 on a tablet, and links inside a sentence are as high as the text |
+| ✅ | Contrast | At least 4.5 to 1 for all text, measured in 54 views of each of the ten looks, light and dark, on the new pages of 0.6.0 in every look, and all 54 again in Black (Windows 11, KDE Plasma) and High contrast (macOS, Windows 95, Android). Windows' own high-contrast colours work in all of them too |
+| ✅ | Keyboard | Everything can be reached, the focus is always visible and its ring is never cut off (checked in 54 views of five looks, and on the new pages in all ten), dialogs hold it and give it back. Ctrl+K opens anything |
+| ✅ | Touch | Buttons, fields and lists are at least 44 pixels high on phones and tablets. A tick box counts together with its line. Rows inside a widget are 36, the list of categories in the App Store is 37 on a tablet, and links inside a sentence are as high as the text |
 | ✅ | Screen readers | Labels on all fields and icon buttons, messages are announced |
 | ✅ | Less movement | Follows the device's setting, and there is a switch |
 | ➖ | Skip link | One page with windows, not a site with a long menu |
@@ -323,5 +357,5 @@ PraxelOS can look like ten systems. Its own look, the one it starts with, is a s
 |---|---|---|
 | ✅ | No soft gradients, glass, glow, purple, floating blobs or stock icon tiles | Checked in the style sheets, for the look of PraxelOS itself. The nine looks that resemble other systems have round corners, soft shadows and see-through bars on purpose, because those systems do. Where a device asks for less transparency, the bars are solid |
 | ✅ | Type | Barlow with Barlow Condensed for signs, JetBrains Mono for code. Inter, Noto Sans, Roboto and Ubuntu Sans belong to the other looks and load only with them |
-| ✅ | Own drawings | 57 drawn things in six kinds, and ten wallpapers, each at dawn, by day, at dusk and by night |
+| ✅ | Own drawings | 58 drawn things in six kinds, 16 pictures for people, and ten wallpapers, each at dawn, by day, at dusk and by night |
 | ✅ | Words | Short and specific, no slogans |
