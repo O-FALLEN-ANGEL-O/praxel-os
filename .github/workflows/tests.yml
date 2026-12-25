@@ -31,19 +31,22 @@ jobs:
               node --input-type=module --check <"$f" || { echo "The mistake is in $f"; exit 1; }
             done
       - run: node tests/join.mjs
-      - run: rustup update stable --no-self-update && rustup default stable && rustup target add x86_64-unknown-linux-musl
+      - run: rustup update stable --no-self-update && rustup default stable && rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
       - run: for m in . art icons desktop-widgets; do cargo fmt --manifest-path "$m/Cargo.toml" -- --check; done
       - run: cargo test --locked --target x86_64-unknown-linux-musl
       - run: cargo test --locked --manifest-path art/Cargo.toml
       - run: cargo test --locked --manifest-path icons/Cargo.toml
-      - name: It builds
+      - name: It builds for both kinds of processor
         run: |
-          cargo build --release --locked --target x86_64-unknown-linux-musl
-          mkdir -p dist && cp target/x86_64-unknown-linux-musl/release/praxel-os dist/praxel-os-x86_64
+          mkdir -p dist
+          for a in x86_64 aarch64; do
+            cargo build --release --locked --target "$a-unknown-linux-musl"
+            cp "target/$a-unknown-linux-musl/release/praxel-os" "dist/praxel-os-$a"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: program
-          path: dist/praxel-os-x86_64
+          path: dist/praxel-os-*
           retention-days: 3
 
   server:
@@ -52,8 +55,9 @@ jobs:
       fail-fast: false
       matrix:
         linux: [ubuntu, oracle, debian]
-    name: On ${{ matrix.linux }}
-    runs-on: ubuntu-24.04
+        processor: [Intel, Arm] # the free servers of Oracle Cloud are Arm ones
+    name: On ${{ matrix.linux }}, ${{ matrix.processor }}
+    runs-on: ${{ matrix.processor == 'Arm' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 60
     env:
       LINUX: ${{ matrix.linux }}

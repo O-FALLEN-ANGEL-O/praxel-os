@@ -53,7 +53,7 @@ bash tests/server.sh attack   # tries to break in there
 bash tests/server.sh down     # takes it away
 ```
 
-On an Arm computer, such as a newer Mac, write `aarch64` in place of `x86_64`. With `LINUX=oracle` or `LINUX=debian` in front they use Oracle Linux 9 or a Debian 13 that has only root. GitHub runs all of this for every pull request, and the tests of the Windows widgets.
+On an Arm computer, such as a newer Mac, write `aarch64` in place of `x86_64`. With `LINUX=oracle` or `LINUX=debian` in front they use Oracle Linux 9 or a Debian 13 that has only root. GitHub runs all of this for every pull request, on Intel and on Arm processors, and the tests of the Windows widgets.
 
 ## What we keep to
 
