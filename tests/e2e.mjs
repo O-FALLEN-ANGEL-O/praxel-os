@@ -84,12 +84,13 @@ async function much() {
   return { id, place, state, act, helpers, whole, files, hold, go, end: async () => { await works('the app is erased', act('erase')); await gone(place); } };
 }
 const CUT = {
-  /** An app stands still while it is copied. It has to run again whatever happens meanwhile, and no half copy may stay. */
+  /** An app stands still while it is copied. It has to run again whatever happens meanwhile, and no half copy may stay.
+   *  What packs it goes on after the crash, but slowly: a fast computer would have the whole copy before PraxelOS is back. */
   async copy() {
     const { id, state, act, helpers, files, hold, go, end } = await much(), half = () => till(async () => (await files()).some((x) => x.name.endsWith('.part') && x.size > 1e6), 30), offered = async () => (await api(`apps/${id}`)).backups.map((x) => x.file), none = async () => [...await files(), ...await helpers()].map((x) => x.name || x);
     let r = await act('backup'); ok('half a copy is there', await half()); await hold(); ok('the app stands still meanwhile', await state() === 'stopped', await state()); ok('that copy is not offered yet', !(await offered()).length, await offered()); await fails('the server does not restart in the middle of it', 409, () => post('power', { action: 'reboot' }));
     await go(); await api(`jobs/${r.job}`, { method: 'DELETE' }); r = await job(r); ok('a backup can be cancelled', r.status === 'cancelled', r); ok('then the app runs again', await state() === 'running', await state()); ok('and nothing of the backup stays', !(await none()).length, await none());
-    await quiet(); await act('backup'); await half(); await hold(); await crash(`docker unpause ${(await helpers())[0]}; `); await tidied('Back up Much data'); ok('after a crash in the middle of a backup the app runs again', await state() === 'running', await state()); ok('nothing of that one stays either', !(await none()).length, await none()); ok('and a message says so', (await news()).includes('Not finished: Back up Much data'), await news());
+    await quiet(); await act('backup'); await half(); await hold(); const c = (await helpers())[0]; await crash(`docker update --cpus .05 ${c}; docker unpause ${c}; `); await tidied('Back up Much data'); ok('after a crash in the middle of a backup the app runs again', await state() === 'running', await state()); ok('nothing of that one stays either', !(await none()).length, await none()); ok('and a message says so', (await news()).includes('Not finished: Back up Much data'), await news());
     const j = await works('the next backup works', act('backup')); ok('and is offered', (await offered()).length === 1, j); await end();
   },
   /** An app has no files for a moment while they are put back. Until all are there it must not run: one that syncs would tell your other devices that the rest was deleted. */
