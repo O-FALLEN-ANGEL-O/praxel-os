@@ -96,7 +96,7 @@ An update waits for a backup that is under way. Afterwards an open page loads th
 
 ## Move to another server
 
-Everything PraxelOS knows is in one folder, with its backups and the key for stored passwords.
+Everything PraxelOS knows is in one folder, with its backups, the people who use it and the key for stored passwords.
 
 1. In PraxelOS on the old server, stop each app in the App Store, so that nothing new comes in, and make a copy of it in **Backups**. If you came through Cloudflare Tunnel, open PraxelOS with the `ssh` line above first, because that is an app too.
 2. In an SSH window on the old server, pack the folder:
@@ -178,7 +178,7 @@ Your apps and Docker go on running. Settings, backups and the files your apps ru
 | "Permission denied" from ssh | The user name or the key is not the right one. If ssh also says "UNPROTECTED PRIVATE KEY FILE", other accounts of your computer can read the key: on a Mac or a Linux PC run `chmod 600 FILE`, and for Windows [see here](oracle.md#if-something-goes-wrong) |
 | "The installer stopped at line ..." | The lines above it say why, and `/var/log/praxel-os-install.log` on the server has all of it. Once that is put right, run the same command again. If you cannot tell what is wrong, [ask us](https://github.com/O-FALLEN-ANGEL-O/praxel-os/issues/new/choose) and add the end of that file, without anything private |
 | The page does not open | On the server: `sudo systemctl status praxel-os` and `sudo journalctl -u praxel-os -n 50` |
-| Forgot the password or lost the phone | On the server: `sudo /usr/local/bin/praxel-os reset-login`, `sudo systemctl restart praxel-os`, then `sudo /usr/local/bin/praxel-os setup-code` |
+| Forgot the password or lost the phone | Somebody else on this server gets [a new first password](people.md#later) from you. If you are the owner, on the server: `sudo /usr/local/bin/praxel-os reset-login`, `sudo systemctl restart praxel-os`, then `sudo /usr/local/bin/praxel-os setup-code` |
 | Services, updates or the firewall show errors about sudo | The account PraxelOS runs as needs a password for sudo. **Settings, About** names the account. On most cloud servers it needs none. To have it so here, put its name into this line: `echo 'NAME ALL=(ALL) NOPASSWD:ALL' \| sudo tee /etc/sudoers.d/praxel-os`. Whoever gets into that account then controls the server |
 | "Some of its data is missing" when an app should start | Its last restore did not finish, for example because the disk was full. Make room, then restore a copy once more. If you have no copy, `sudo rm /var/lib/praxel-os/apps/NAME/half-restored` lets it start with what is left |
 | Your own CSS broke the page | Add `?safe` to the address, then clear it in Settings |

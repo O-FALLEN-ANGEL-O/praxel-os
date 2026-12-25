@@ -101,9 +101,9 @@ const AS = { folder: 'folder', file: 'file', 'file-text': 'text', archive: 'arch
 /** Is there a drawing with this name (or one that stands for this line icon)? */
 export const isDrawn = (n) => !!(drawn(n) || drawn(AS[n]));
 /** The ink of each built-in app when icons are painted plates. */
-const HOUSE = { files: 'marigold', terminal: 'ink', monitor: 'sea', store: 'brick', containers: 'clay', services: 'steel', network: 'pine', updates: 'moss', schedule: 'marigold', servers: 'slate', activity: 'umber', backups: 'pine', people: 'sea', domains: 'brick', projects: 'clay', ai: 'blush', settings: 'steel', music: 'brick', library: 'umber', reader: 'moss', typewriter: 'marigold', start: 'brick', launcher: 'ink' };
+const HOUSE = { files: 'marigold', terminal: 'ink', monitor: 'sea', store: 'brick', containers: 'clay', services: 'steel', network: 'pine', updates: 'moss', schedule: 'marigold', servers: 'slate', activity: 'umber', backups: 'pine', people: 'sea', domains: 'brick', projects: 'clay', ai: 'blush', settings: 'steel', music: 'brick', library: 'umber', reader: 'moss', typewriter: 'marigold', start: 'brick', calc: 'pine', launcher: 'ink' };
 /** Behind a drawn thing another colour than its own reads better. */
-const TILE = { files: 'sky', terminal: 'steel', store: 'straw', monitor: 'sky', containers: 'sky', backups: 'straw', settings: 'sky', schedule: 'sky', typewriter: 'sky', services: 'straw', servers: 'sky', activity: 'straw', projects: 'sky', people: 'blush', domains: 'sky', network: 'moss', updates: 'straw', ai: 'sky', start: 'straw', launcher: 'chalk' };
+const TILE = { files: 'sky', terminal: 'steel', store: 'straw', monitor: 'sky', containers: 'sky', backups: 'straw', settings: 'sky', schedule: 'sky', typewriter: 'sky', services: 'straw', servers: 'sky', activity: 'straw', projects: 'sky', people: 'blush', domains: 'sky', network: 'moss', updates: 'straw', ai: 'sky', start: 'straw', calc: 'straw', launcher: 'chalk' };
 const drawn = (n) => (Object.hasOwn(OBJECTS, n || '') ? OBJECTS[n] : Object.hasOwn(THINGS, n || '') ? THINGS[n] : null);
 
 function markup(a, pack) {

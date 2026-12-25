@@ -5,9 +5,19 @@ import { prefs, save } from '../prefs.js';
 import { iconPicker, lookOf } from '../look.js';
 import { say } from './system.js';
 import { download } from './files.js';
+import { progress, filling } from '../motion.js';
 
 const STATE = { running: ['Running', 'ok'], stopped: ['Stopped', ''], partial: ['Partly running', 'warn'], missing: ['Not started', 'warn'], unknown: ['Unknown', ''] };
-const chip = (a) => (a.job ? h('span', { class: 'chip warn' }, 'Working') : h('span', { class: `chip ${STATE[a.state][1]}` }, STATE[a.state][0]));
+const chip = (a) => { const p = progress(a.id); return p ? h('span', { class: `chip ${p.bad ? 'bad' : 'warn'}` }, p.short) : a.job ? h('span', { class: 'chip warn' }, 'Working') : h('span', { class: `chip ${STATE[a.state][1]}` }, STATE[a.state][0]); };
+/** An install as it goes on, in the steps docker names. It is read aloud when another part of the work begins, not for each step. */
+function coming(id) {
+  const i = h('i'), t = h('div', { class: 'track', role: 'progressbar', 'aria-label': 'Installing', 'aria-valuemin': 0 }, i), words = h('p', {}), said = h('span', { class: 'sr', role: 'status' });
+  const e = h('div', { class: 'card stack coming1', 'data-whole': '' }, words, t, said), draw = () => {
+    const p = progress(id); if (!p || p.bad) return; if (words.textContent !== p.words) words.textContent = p.words; const part = p.words.split(',')[0]; if (said.textContent !== part) said.textContent = part;
+    i.style.setProperty('--v', p.level); t.setAttribute('aria-valuemax', p.of); t.setAttribute('aria-valuenow', p.step); t.setAttribute('aria-valuetext', p.words);
+  };
+  e.draw = draw; draw(); return e;
+}
 export const reach = (b) => (b === '127.0.0.1' ? 'Only through a tunnel' : b === '0.0.0.0' ? 'All networks' : `Private network (${b})`);
 /** Addresses Tailscale gives out: 100.64.0.0/10. */
 const tail = () => (S.info.ips || []).find((i) => { const [a, b] = i.split('.').map(Number); return a === 100 && b > 63 && b < 128; });
@@ -62,7 +72,7 @@ register({ id: 'store', name: 'App Store', icon: 'store', w: 980, h: 660, words:
     dialog({ title: `Install ${i.name}`, body: [extra, i.port > 0 && [field('Port', port), field('Who can reach it', bind), warn, field('Web address, if you have one', url, 'The address you set up in Cloudflare or your proxy')]], actions: [{ label: 'Install', main: true, run: async () => {
       const values = Object.fromEntries(Object.entries(inputs).map(([k, e]) => [k, e.type === 'checkbox' ? String(e.checked) : e.value]));
       const r = await api('apps', { body: { id: i.id, port: i.port ? +port.value : 0, bind: bind.value, url: url.value.trim(), values } });
-      jobStarted(r, true); await refreshApps(); manage(i.id);
+      await jobStarted(r); manage(i.id); // its page here shows how far it is, and so does its icon on the desktop
     } }] });
   }
   function custom() {
@@ -71,7 +81,7 @@ register({ id: 'store', name: 'App Store', icon: 'store', w: 980, h: 660, words:
     dialog({ title: 'Add your own app', wide: true, body: [field('Name', name), field('Docker Compose file', yaml, 'Paste the compose file from the app\'s documentation'), field('Settings (.env)', env), h('div', { class: 'pair', 'data-whole': '' }, field('Port its page uses', port), field('Web address', url)), h('h3', {}, 'Its icon'), iconPicker(v)], actions: [{ label: 'Install', main: true, run: async () => {
       const r = await api('apps/custom', { method: 'PUT', body: { name: name.value, compose: yaml.value, env: env.value, port: +port.value, url: url.value.trim(), icon: v.icon, colors: ['#E8CF9A', '#C2A25C'] } });
       const look = lookOf(v); if (r.id && (look.thing || look.sign || look.pic || look.pack || look.ink)) { prefs.look[`app-${r.id}`] = look; save(); }
-      jobStarted(r, true); pick('mine');
+      await jobStarted(r); pick('mine');
     } }] });
   }
   function addons() {
@@ -85,9 +95,9 @@ register({ id: 'store', name: 'App Store', icon: 'store', w: 980, h: 660, words:
   function mine() {
     if (S.dockerError) return fill(box, empty('unplugged', 'Docker is not ready', S.dockerError, btn('Try again', async () => { await refreshApps(); mine(); }, { icon: 'refresh-cw' })));
     if (!S.apps.length) return fill(box, empty('box', 'No apps yet', 'Install one from the store and it appears here and on your desktop.', btn('Browse the store', () => pick('discover'), { kind: 'primary' })));
-    fill(box, h('div', { class: 'pad' }, h('div', { class: 'cards two owned' }, S.apps.map((a) => h('div', { class: 'line' }, tile(mine_(a), a.state === 'stopped'), h('button', { type: 'button', class: 'grow plain-btn', onclick: () => manage(a.id) }, h('div', { class: 'date1 cut' }, a.name), chip(a)), (a.port > 0 || a.url) && a.state === 'running' && btn('Open', () => launch(`app-${a.id}`)), ib('ellipsis', `Actions for ${a.name}`, (e) => actions(a, e.currentTarget)))))));
+    fill(box, h('div', { class: 'pad' }, h('div', { class: 'cards two owned' }, S.apps.map((a) => filling(h('div', { class: 'line', 'data-comes': a.id }, tile(mine_(a), a.state === 'stopped'), h('button', { type: 'button', class: 'grow plain-btn', onclick: () => manage(a.id) }, h('div', { class: 'date1 cut' }, a.name), chip(a)), (a.port > 0 || a.url) && a.state === 'running' && btn('Open', () => launch(`app-${a.id}`)), ib('ellipsis', `Actions for ${a.name}`, (e) => actions(a, e.currentTarget))), a.id)))));
   }
-  const run = async (a, action, extra) => { try { const r = await api(`apps/${a.id}`, { body: { action, ...extra } }); jobStarted(r); toast(`${a.name}: started`); } catch (e) { oops(e); } };
+  const run = async (a, action, extra) => { try { const r = await api(`apps/${a.id}`, { body: { action, ...extra } }), known = jobStarted(r); toast(`${a.name}: started`); await known; } catch (e) { oops(e); } };
   function actions(a, at) {
     menu([a.state !== 'running' && { label: 'Start', icon: 'play', run: () => run(a, 'start') }, a.state === 'running' && { label: 'Restart', icon: 'rotate-cw', run: () => run(a, 'restart') }, ['running', 'partial'].includes(a.state) && { label: 'Stop', icon: 'square', run: () => run(a, 'stop') }, { label: 'Update', icon: 'download', run: () => run(a, 'update') }, { label: 'Back up now', icon: 'archive', run: () => backup(a) }, { label: 'Manage', icon: 'settings', run: () => manage(a.id) }, null, { label: 'Uninstall', icon: 'trash-2', danger: true, run: () => uninstall(a) }], at);
   }
@@ -112,9 +122,10 @@ register({ id: 'store', name: 'App Store', icon: 'store', w: 980, h: 660, words:
       const log = h('pre', { class: 'log', style: { 'max-height': '320px' }, tabindex: 0 }, 'Loading');
       const getLog = () => api(`apps/${id}/logs`).then((r) => { log.textContent = r.text || 'Nothing logged yet'; log.scrollTop = 1e9; }, (e) => { log.textContent = e.message; });
       const sect = (t, open, ...k) => h('details', { class: 'card', open, ontoggle: t === 'Log' ? (e) => { if (e.target.open) getLog(); } : null }, h('summary', {}, t), h('div', { class: 'under1' }, k));
-      const local = a.bind === '127.0.0.1' && !a.url && a.port > 0, up = a.state === 'running', away = outside(d);
-      return h('div', { class: 'pad stack' }, h('div', { class: 'hero' }, tile(mine_(a)), h('div', { class: 'grow' }, h('h1', {}, a.name), h('span', { 'data-state': '' }, chip(a))), (a.port > 0 || a.url) && up && h('a', { class: 'btn primary', href: appUrl(a), target: '_blank', rel: 'noopener', style: { 'text-decoration': 'none' } }, 'Open')),
-        h('div', { class: 'acts1' }, up ? btn('Restart', () => run(a, 'restart'), { icon: 'rotate-cw' }) : btn('Start', () => run(a, 'start'), { icon: 'play' }), ['running', 'partial'].includes(a.state) && btn('Stop', () => run(a, 'stop'), { icon: 'square' }), btn('Update', () => run(a, 'update'), { icon: 'download' }), btn('Back up', () => backup(a), { icon: 'archive' }), btn('Uninstall', () => uninstall(a), { icon: 'trash-2', kind: 'danger' })),
+      const local = a.bind === '127.0.0.1' && !a.url && a.port > 0, up = a.state === 'running', away = outside(d), p = progress(id), log1 = (words) => btn(words, () => launch('activity', { job: p.job }), { icon: 'history' });
+      return h('div', { class: 'pad stack' }, filling(h('div', { class: 'hero', 'data-comes': id }, tile(mine_(a)), h('div', { class: 'grow' }, h('h1', {}, a.name), h('span', { 'data-state': '' }, chip(a))), (a.port > 0 || a.url) && up && h('a', { class: 'btn primary', href: appUrl(a), target: '_blank', rel: 'noopener', style: { 'text-decoration': 'none' } }, 'Open')), id),
+        p?.bad && note('It was not installed. The log says why.', 'bad'),
+        p && !p.bad ? [coming(id), h('div', { class: 'acts1' }, log1('Show the log'))] : h('div', { class: 'acts1' }, !p && a.job && btn('Show the log', () => launch('activity', { job: a.job }), { icon: 'history' }), p?.bad && [log1('Show the log'), btn('Try again', async () => { await run(a, 'update'); if (inside && shown === id) manage(id); }, { icon: 'refresh-cw', kind: 'primary' })], !p?.bad && (up ? btn('Restart', () => run(a, 'restart'), { icon: 'rotate-cw' }) : btn('Start', () => run(a, 'start'), { icon: 'play' })), ['running', 'partial'].includes(a.state) && btn('Stop', () => run(a, 'stop'), { icon: 'square' }), !p?.bad && [btn('Update', () => run(a, 'update'), { icon: 'download' }), btn('Back up', () => backup(a), { icon: 'archive' })], btn('Uninstall', () => uninstall(a), { icon: 'trash-2', kind: 'danger' })),
         a.notes && note(a.notes),
         local && note(h('div', {}, h('p', {}, `This app only listens on the server itself, at port ${a.port}. To open it from here, either add a hostname for http://localhost:${a.port} in your Cloudflare Tunnel and enter it below, or run this on your computer and open http://localhost:${a.port}:`), h('code', { class: 'mono pickall' }, `ssh -L ${a.port}:localhost:${a.port} ${S.info.user || 'ubuntu'}@YOUR_SERVER_IP`))),
         h('div', { class: 'facts' }, a.port > 0 && fact('Port', a.port), a.port > 0 && fact('Reachable from', reach(a.bind)), fact('Installed', ago(d.app.installed))),
@@ -125,9 +136,16 @@ register({ id: 'store', name: 'App Store', icon: 'store', w: 980, h: 660, words:
   }
   // Refresh the status without wiping what is being typed.
   const upd = () => { if (inside) { const a = S.apps.find((x) => x.id === shown), s = box.querySelector('[data-state]'); if (a && s) fill(s, chip(a)); } else if (tab === 'mine') { mine(); bar(); } };
-  const ended = (e) => { if (inside && shown && e.detail.app === shown && !box.contains(document.activeElement?.closest('textarea,input'))) { if (S.apps.some((x) => x.id === shown)) refreshApps().then(() => { if (inside) manage(shown); }); } };
-  document.addEventListener('apps', upd); document.addEventListener('job-end', ended);
-  ctx.onClose(() => { document.removeEventListener('apps', upd); document.removeEventListener('job-end', ended); });
+  /** The install is over. Whoever is writing on this page keeps it, only the card that said how far it is goes. */
+  const fresh1 = () => { if (!box.contains(document.activeElement?.closest('textarea,input'))) return manage(shown); const c = box.querySelector('.coming1'); c?.nextElementSibling?.remove(); c?.remove(); };
+  const ended = (e) => { if (inside && shown && e.detail.app === shown && S.apps.some((x) => x.id === shown)) refreshApps().then(() => { if (inside) fresh1(); }); };
+  /** The next step of an install, without drawing the page again. */
+  const step = (e) => {
+    const a = S.apps.find((x) => x.id === e.detail); if (!a) return;
+    if (inside) { if (shown === a.id) { const s = box.querySelector('[data-state]'), c = box.querySelector('.coming1'); if (s) fill(s, chip(a)); c?.draw(); if (c && !progress(a.id)) setTimeout(() => { if (inside && shown === a.id && c.isConnected && !progress(a.id)) fresh1(); }, 2500); } } else for (const c of box.querySelectorAll(`[data-comes="${CSS.escape(a.id)}"] .chip`)) c.replaceWith(chip(a));
+  };
+  document.addEventListener('apps', upd); document.addEventListener('job-end', ended); document.addEventListener('progress', step);
+  ctx.onClose(() => { document.removeEventListener('apps', upd); document.removeEventListener('job-end', ended); document.removeEventListener('progress', step); });
   ctx.onpayload = (p) => (p.app ? manage(p.app) : p.see && see(p.see));
   ctx.body.append(top, box);
   if (ctx.payload?.app) manage(ctx.payload.app); else if (ctx.payload?.see) see(ctx.payload.see); else pick('discover');

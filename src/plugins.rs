@@ -1,7 +1,7 @@
 //! Add-ons: small web apps, each in its own sandboxed frame, with an optional WASM part.
 //! A plugin never sees your session. It gets a random address that is good for one
 //! plugin, one day, and only the abilities listed in its plugin.json.
-use crate::{auth::SessionId, files, notify, util::*, Shared};
+use crate::{auth::SessionId, files, notify, people::Me, util::*, Shared};
 use axum::{
     body::Bytes,
     extract::{Path, Query, State},
@@ -56,6 +56,7 @@ pub struct Pass {
     until: u64,
     /// The sign-in that opened it. When that ends, so does this.
     by: String,
+    who: String,
 }
 fn home(app: &Shared) -> PathBuf {
     app.dir.join("plugins")
@@ -184,13 +185,33 @@ pub async fn remove(State(app): State<Shared>, Path(id): Path<String>) -> Res<Js
     app.audit("addon-remove", &m.name);
     Ok(Json(json!({ "ok": true })))
 }
-pub async fn open(State(app): State<Shared>, me: Extension<SessionId>, Path(id): Path<String>) -> Res<Json<Value>> {
+#[derive(Deserialize)]
+pub struct Again {
+    /// The address a frame has already. After a lock the same person goes on with it, so nothing in it is lost.
+    was: String,
+}
+pub async fn open(
+    State(app): State<Shared>,
+    me: Extension<SessionId>,
+    who: Me,
+    Path(id): Path<String>,
+    again: Option<Json<Again>>,
+) -> Res<Json<Value>> {
     installed(&app, &id)?;
-    let token = random_hex(24);
+    let at = |token: &str| format!("/p/{token}/index.html");
+    let (by, until) = (me.0 .0, now() + LIFE);
     let mut all = app.passes.lock();
     all.retain(|p| p.until > now());
-    all.push(Pass { token: token.clone(), id, until: now() + LIFE, by: me.0 .0 });
-    Ok(Json(json!({ "src": format!("/p/{token}/index.html") })))
+    if let Some(Json(Again { was })) = again {
+        if let Some(p) = all.iter_mut().find(|p| p.id == id && p.who == who.id && at(&p.token) == was) {
+            (p.by, p.until) = (by, until);
+            return Ok(Json(json!({ "src": was })));
+        }
+    }
+    let token = random_hex(24);
+    let src = at(&token);
+    all.push(Pass { token, id, until, by, who: who.id.clone() });
+    Ok(Json(json!({ "src": src })))
 }
 
 // ---- What the frame itself may ask for ----

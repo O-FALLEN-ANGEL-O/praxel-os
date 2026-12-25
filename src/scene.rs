@@ -1,5 +1,11 @@
 //! Wallpapers: scenes drawn here at the size of each screen, and your own pictures.
-use crate::{auth::SessionId, prefs_of, util::*, Shared};
+use crate::{
+    auth::SessionId,
+    people::{Me, Who},
+    prefs_of,
+    util::*,
+    Shared,
+};
 use axum::{
     body::Bytes,
     extract::{Path, Query, State},
@@ -127,9 +133,15 @@ pub async fn scene(
 }
 
 // ---- Your own pictures, for the wallpaper, icons and frames ----
-const MOST: usize = 200;
-const ROOM: u64 = 300_000_000;
-fn kind(b: &[u8]) -> Option<&'static str> {
+/// How many, and how much together. Guests get less, because the disk belongs to somebody else.
+fn room(who: &Who) -> (usize, u64) {
+    if who.guest() {
+        (20, 40_000_000)
+    } else {
+        (200, 300_000_000)
+    }
+}
+pub fn kind(b: &[u8]) -> Option<&'static str> {
     match b {
         [0xff, 0xd8, 0xff, ..] => Some("image/jpeg"),
         [0x89, b'P', b'N', b'G', ..] => Some("image/png"),
@@ -137,12 +149,12 @@ fn kind(b: &[u8]) -> Option<&'static str> {
         _ => None,
     }
 }
-fn place(app: &Shared, id: &str) -> Res<PathBuf> {
+fn place(who: &Who, id: &str) -> Res<PathBuf> {
     check_name(id, "")?;
-    Ok(app.dir.join("pictures").join(id))
+    Ok(who.file("pictures").join(id))
 }
-fn all(app: &Shared) -> Vec<Value> {
-    let mut v: Vec<Value> = std::fs::read_dir(app.dir.join("pictures"))
+fn all(who: &Who) -> Vec<Value> {
+    let mut v: Vec<Value> = std::fs::read_dir(who.file("pictures"))
         .into_iter()
         .flatten()
         .flatten()
@@ -155,29 +167,32 @@ fn all(app: &Shared) -> Vec<Value> {
     v.sort_by_key(|x| std::cmp::Reverse(x["when"].as_i64()));
     v
 }
-pub async fn pictures(State(app): State<Shared>) -> Json<Value> {
-    Json(json!(all(&app)))
+pub async fn pictures(who: Me) -> Json<Value> {
+    Json(json!(all(&who)))
 }
-pub async fn add(State(app): State<Shared>, b: Bytes) -> Res<Json<Value>> {
+pub async fn add(who: Me, b: Bytes) -> Res<Json<Value>> {
     kind(&b).ok_or_else(|| bad("Use a JPEG, PNG or WebP picture"))?;
-    let old = all(&app);
+    let (old, (most, space)) = (all(&who), room(&who));
     let used: u64 = old.iter().filter_map(|x| x["size"].as_u64()).sum();
-    if old.len() >= MOST || used + b.len() as u64 > ROOM {
-        return Err(conflict("There is room for 200 pictures or 300 MB. Remove some first"));
+    if old.len() >= most || used + b.len() as u64 > space {
+        let mb = space / 1_000_000;
+        return Err(conflict(format!("There is room for {most} pictures or {mb} MB. Remove some first")));
     }
     let id = random_hex(6);
-    write_atomic(&place(&app, &id)?, &b)?;
+    write_atomic(&place(&who, &id)?, &b)?;
     Ok(Json(json!({ "id": id })))
 }
-pub async fn picture(State(app): State<Shared>, Path(id): Path<String>) -> Res<Response> {
-    let b = tokio::fs::read(place(&app, &id)?).await.map_err(|_| not_found("That picture is gone"))?;
+pub async fn picture(who: Me, Path(id): Path<String>) -> Res<Response> {
+    show(tokio::fs::read(place(&who, &id)?).await.map_err(|_| not_found("That picture is gone"))?)
+}
+pub fn show(b: Vec<u8>) -> Res<Response> {
     let kind = kind(&b).ok_or_else(|| not_found("That picture is damaged"))?;
     // A name is never used twice, so the browser may keep it.
     Ok(([(header::CONTENT_TYPE, kind), (header::CACHE_CONTROL, "private, max-age=31536000, immutable")], b)
         .into_response())
 }
-pub async fn remove(State(app): State<Shared>, Path(id): Path<String>) -> Res<Json<Value>> {
-    std::fs::remove_file(place(&app, &id)?).map_err(|_| not_found("That picture is gone"))?;
+pub async fn remove(who: Me, Path(id): Path<String>) -> Res<Json<Value>> {
+    std::fs::remove_file(place(&who, &id)?).map_err(|_| not_found("That picture is gone"))?;
     Ok(Json(json!({ "ok": true })))
 }
 /// PraxelOS 0.2 kept one wallpaper. The settings call it "first" now.

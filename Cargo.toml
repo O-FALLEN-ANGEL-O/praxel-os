@@ -1,6 +1,6 @@
 [package]
 name = "praxel-os"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 description = "PraxelOS: a self-hosted server desktop for your own Linux server"
 license = "Apache-2.0"

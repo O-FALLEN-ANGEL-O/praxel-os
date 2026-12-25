@@ -28,6 +28,8 @@ function can(e, room) {
   return e.getBoundingClientRect().height > room * .55;
 }
 
+/** A window that is on its way (js/motion.js) is measured as if it stood at its place already. */
+function standing(root, look) { const w = root.closest('.way:not(.stands)'); if (!w) return look(); w.classList.add('stands'); try { return look(); } finally { w.classList.remove('stands'); } }
 /** A heading, or the line under it that introduces the rest of its box. */
 const leads = (u, next) => u.el.matches(ABOVE) || (u.el.matches('h2+p,h3+p') && next.chain.includes(u.chain.at(-1)));
 
@@ -117,7 +119,7 @@ export function fit(root, opts = {}) {
   }
   const thick = () => (bar.parentElement !== root || getComputedStyle(bar).flexDirection === 'column' ? 0 : bar.getBoundingClientRect().height); // beside the content on a phone held sideways
   const lim = () => height() - thick();
-  function go(p) { if (!units.length) run(); if (p < 0 || p > ends.length - 2 || p === page) return; draw(p); moved = Date.now(); if (past(lim()) > 1 && !big.some((e) => units[on[0]]?.el === e)) run(); }
+  function go(p) { if (!units.length) run(); if (p < 0 || p > ends.length - 2 || p === page) return; draw(p); moved = Date.now(); if (standing(root, () => past(lim())) > 1 && !big.some((e) => units[on[0]]?.el === e)) run(); }
 
   /** A form asks for a field on another page: turn to it, then let the browser point at it. */
   const reveal = (el) => { const i = units.findIndex((u) => u.el.contains(el)); if (i < 0 || (i >= on[0] && i < on[1])) return false; go(ends.findLastIndex((x) => x <= i)); return true; };
@@ -128,15 +130,15 @@ export function fit(root, opts = {}) {
   root.addEventListener('touchend', (e) => { if (!start) return; const x = e.changedTouches[0].clientX - start[0], y = e.changedTouches[0].clientY - start[1], d = Math.abs(x) > Math.abs(y) ? x : y; start = null; if (Math.abs(d) > 48) go(page + (d < 0 ? 1 : -1)); }, { passive: true });
   root.addEventListener('keydown', (e) => { if (e.target.matches('textarea,select') || !['PageDown', 'PageUp'].includes(e.key)) return; e.preventDefault(); go(page + (e.key === 'PageDown' ? 1 : -1)); });
 
-  const watch = new MutationObserver((l) => {
+  const watch = new MutationObserver((l) => standing(root, () => {
     l = l.filter((m) => !bar.contains(m.target)); if (!l.length || l.every((m) => m.type === 'childList' && [...m.addedNodes, ...m.removedNodes].every((x) => x === bar) && bar.parentElement === root)) return;
     // Numbers that change inside a piece need no new pages while the page still fits.
     if (units.length && l.every((m) => units.some((u) => u.el !== m.target ? u.el.contains(m.target) : m.type !== 'attributes')) && past(lim()) <= 1) return;
     run();
-  });
+  }));
   const eyes = { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'open'] };
-  const run = () => { watch.disconnect(); try { layout(); } finally { watch.observe(root, eyes); } };
-  const sized = () => { const r = root.getBoundingClientRect(); if (r.width && size !== `${Math.round(r.width)}x${Math.round(height())}`) run(); };
+  const run = () => { watch.disconnect(); try { standing(root, layout); } finally { watch.observe(root, eyes); } };
+  const sized = () => standing(root, () => { const r = root.getBoundingClientRect(); if (r.width && size !== `${Math.round(r.width)}x${Math.round(height())}`) run(); });
   new ResizeObserver(sized).observe(root);
   if (opts.limit) { const f = () => (root.isConnected ? sized() : removeEventListener('resize', f)); addEventListener('resize', f); }
   // A picture that arrives asks for new pages only when this page has become too tall. One look for all that come together.

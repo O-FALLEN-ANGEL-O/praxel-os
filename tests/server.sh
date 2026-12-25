@@ -29,6 +29,8 @@ start() {
     -v "$vm-docker:/var/lib/docker" -v "$vm-images:/var/lib/containerd" \
     -p "127.0.0.1:$web:7700" -p "127.0.0.1:$ssh:22" --add-host host.docker.internal:host-gateway "$image" >/dev/null
   for _ in $(seq 60); do case "$(inside systemctl is-system-running 2>/dev/null || true)" in *running* | *degraded*) break ;; esac; sleep 0.5; done
+  # Docker lays a file of its own over the name of the server, and nobody can replace that. A real server has none.
+  inside sh -c 'n=$(uname -n); umount /etc/hostname 2>/dev/null; echo "$n" > /etc/hostname'
   # The rules an Ubuntu server on Oracle Cloud starts with: SSH only, and nothing is forwarded except what Docker
   # allows. The test port is added for this computer.
   # Oracle Linux has the same in firewalld.

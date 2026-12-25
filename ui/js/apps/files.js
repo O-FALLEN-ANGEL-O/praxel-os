@@ -202,7 +202,11 @@ const EDITOR = { id: 'editor', name: 'Editor', icon: 'pencil', thing: 'text', w:
   load(box, () => api(`${at(host)}/text?${q({ path })}`), (r) => { area.value = saved = r.text.replace(/\r\n/g, '\n'); if (r.text.includes('\r\n')) state.textContent = 'Windows line endings will be saved as Unix'; stamp = r.stamp; keep.disabled = true; setTimeout(() => { area.setSelectionRange(0, 0); if (!isPhone()) area.focus(); pos(); }); return area; });
 } };
 const VIEWER = { id: 'viewer', name: 'Viewer', icon: 'image', thing: 'photo', w: 760, h: 560, multi: true, render(ctx) {
-  const { path, kind: k, host } = ctx.payload, src = rawUrl(path, false, host);
+  const { path, kind: k, host } = ctx.payload, src = rawUrl(path, false, host), see = k === 'image' ? h('img', { src, alt: base(path) }) : h(k, { src, controls: true });
   ctx.setTitle(base(path));
-  ctx.body.append(h('div', { class: 'bar' }, h('span', { class: 'muted small grow cut' }, parent(path)), btn('Download', () => download(path, host), { icon: 'download' })), h('div', { class: 'view' }, k === 'image' ? h('img', { src, alt: base(path) }) : h(k, { src, controls: true })));
+  ctx.body.append(h('div', { class: 'bar' }, h('span', { class: 'muted small grow cut' }, parent(path)), btn('Download', () => download(path, host), { icon: 'download' })), h('div', { class: 'view' }, see));
+  if (k === 'image') return;
+  // Its address holds the key of a sign-in. After a lock there is another one, and it goes on where it was.
+  const again = () => { const t = see.currentTime, on = !see.paused; see.src = rawUrl(path, false, host); see.addEventListener('loadedmetadata', () => { see.currentTime = t; if (on) see.play().catch(() => {}); }, { once: true }); };
+  document.addEventListener('signed-in', again); ctx.onClose(() => document.removeEventListener('signed-in', again));
 } };

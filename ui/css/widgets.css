@@ -103,6 +103,7 @@
 .find{flex:1;display:flex;align-items:center;gap:12px;font:600 20px/1 var(--plate);text-align:left}
 
 /* ---- Small and square ones show less ---- */
+@media (pointer:coarse){.credit{padding:6px 5px;margin:-4px -5px -6px}.wt .credit{margin:-6px 3px -6px -5px}} /* a finger needs more than the letters */
 @container widget (max-height:100px){.wheels{flex-direction:row;gap:12px;text-align:left}.wheels b{font-size:min(50cqh,34px)}.wheels .cut{font-size:17px}.wt,.beside,.numerals span{display:none}.widget .in{justify-content:center}.left,.count{flex-direction:row;align-items:center;justify-content:start;gap:10px}.left .track{display:none}.say{display:none}.sky{justify-content:center}.credit{position:absolute;right:7px;bottom:4px;font-size:10px}}
 @container widget (max-aspect-ratio:7/5){.beside{display:none}.sky{flex-wrap:wrap;align-content:center;justify-content:center;gap:2px 8px;--s:44cqw}.sky>b{font-size:29cqw}.say{flex:1 0 100%;justify-items:center;text-align:center}.say .muted{display:none}.calm{flex-direction:column;text-align:center;gap:6px;--s:44cqw}.calm .muted{display:none}}
 @container widget (max-aspect-ratio:7/5) and (min-height:240px){.say .muted{display:block}.sky{--s:44cqw}}

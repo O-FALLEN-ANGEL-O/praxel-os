@@ -2,6 +2,7 @@ import { h, fill, icon, api, btn, ib, oops, empty, ago, loading, menu, dialog, f
 import { prefs, save } from '../prefs.js';
 import { zoom } from '../zoom.js';
 import { register } from '../shell.js';
+import { locked } from '../door.js';
 
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 /** A dark screen in every theme, in the same inks as the drawings. */
@@ -74,6 +75,7 @@ register({ id: 'terminal', name: 'Terminal', icon: 'terminal', w: 820, h: 500, w
       };
       ws.onclose = async () => {
         if (t.gone) return;
+        if (locked()) { document.addEventListener('signed-in', () => { if (!t.gone) { t.tries = 1; link(); } }, { once: true }); return; } // the door is closed: it goes on afterwards
         const live = await api('terminals').catch(() => null);
         if (live && !live.some((v) => v.id === id)) return keep ? again(t) : drop(id);
         if (t.tries++ === 0) x.write('\r\n\x1b[33mConnection lost. Trying again...\x1b[0m\r\n');

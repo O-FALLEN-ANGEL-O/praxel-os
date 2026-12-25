@@ -11,7 +11,7 @@ All of them passed in the end. Some had to be repeated: now and then the compute
 
 ✅ done, ➖ does not apply, ⏳ open
 
-PraxelOS is a program that people run on a server of their own. Nobody signs up with us, nothing is sold and nobody is tracked, so much of the legal, search and payment part does not apply. Whoever runs it for other people or sells it goes through section 1 again with a lawyer.
+PraxelOS is a program that people run on a server of their own. Nobody signs up with us, nothing is sold and nobody is tracked, so much of the legal, search and payment part does not apply. Whoever runs it for other people or sells it goes through section 1 again with a lawyer. That includes letting people in who are not family or friends: then their data is in your hands.
 
 ## What each owner does
 
@@ -29,13 +29,13 @@ PraxelOS is a program that people run on a server of their own. Nobody signs up 
 
 | | Item | Note |
 |---|---|---|
-| ➖ | Terms, privacy policy, cookie policy, data processing agreements, breach procedure | The project holds nobody's data. Each server belongs to its owner, who has no other users |
+| ➖ | Terms, privacy policy, cookie policy, data processing agreements, breach procedure | The project holds nobody's data. Each server belongs to its owner, and whoever lets other people in answers for what is kept about them. [The guide](people.md#what-is-kept-about-a-person) lists it |
 | ✅ | The project itself | Apache License 2.0, which rules out liability as far as the law allows. `CONTRIBUTING.md` says that what people send in falls under it too, `CODE_OF_CONDUCT.md` how they treat each other, `SECURITY.md` how to report a weakness in private |
 | ➖ | Marketing consent, payments, refunds, reviews | Nothing is sold or sent |
-| ✅ | Cookies | One, `praxel_session`, needed to stay signed in. No banner needed |
+| ✅ | Cookies | Two, both only for signing in: `praxel_session` keeps you signed in, `praxel_device_` with your account tells a browser you have used before from a stranger's. No banner needed |
 | ✅ | Where data is | In `/var/lib/praxel-os` on your server. PraxelOS sends nothing home |
 | ✅ | Outside services | Only what you turn on: weather (Open-Meteo), news feeds, AI services, Cloudflare, message services, and the registries apps are installed from. The weather names its source, as its licence asks. It is free for private use only, and its settings say so |
-| ✅ | Deleting and taking data with you | Everything can be removed in the app. **Backups** packs apps and files, **Settings, Home, Export** saves how it looks, and the rest is plain files on your disk |
+| ✅ | Deleting and taking data with you | Everything can be removed in the app. Removing a person deletes their folder, with their settings, pictures, passkeys and devices. **Backups** packs apps and files, **Settings, Home, Export** saves how it looks, and the rest is plain files on your disk |
 | ✅ | Licences | The server program holds 151 outside packages and the Windows widgets 42, all under permissive licences, plus the C libraries they are built with. `node deploy/licences.mjs` collects the texts. They are under **Settings, About** and in the menu of the widgets |
 | ✅ | Pictures and typefaces | Wallpapers, icons and drawings were made for PraxelOS. Barlow, JetBrains Mono, Inter, Noto Sans and Roboto are under the Open Font License, Ubuntu Sans is under the Ubuntu Font Licence. The texts are in the program, under **Settings, About** |
 | ✅ | Looks that resemble other systems | Drawn from nothing. No logo, icon or wallpaper of Microsoft, Apple, Canonical or anyone else is included, the typefaces are free ones, and the start button keeps the PraxelOS sign |
@@ -48,7 +48,11 @@ PraxelOS is a program that people run on a server of their own. Nobody signs up 
 | ✅ | No secrets in the page or the project | Checked. Test passwords are made on the spot and ignored by Git |
 | ✅ | No default password | The first visit needs a one-time code that only someone on the server can read |
 | ✅ | Password storage | Argon2id, at least 12 characters |
-| ✅ | Guessing | Five wrong tries lock one address for a while, 40 lock all of them. Signed-in devices keep working |
+| ✅ | Guessing | Five wrong tries for a name, 15 from one address or 40 in all, and signing in waits for a while. A browser that was let in before has five tries of its own, so strangers cannot keep the owner out. Signed-in devices keep working |
+| ✅ | Names of people | A name nobody has gets the same answer as a wrong password, after the same time and the same number of tries. The door shows only who signed in on this device before |
+| ✅ | First passwords | Whoever makes an account knows its first password. It opens nothing but the step that replaces it. A new one from an administrator signs the person's devices out and takes their code and passkeys away |
+| ✅ | Roles | Owner, administrators and guests, checked on the server for every call. A guest may only use what is on a short list, so a new call is closed to them until somebody opens it. What a person may do counts at once, also for a page or a terminal that is open |
+| ✅ | Lock | Signs out on the server, so a locked page opens nothing. The windows stay in the memory of that browser, and [the guide](people.md#leaving-the-desk) says to sign out on a computer you do not trust |
 | ✅ | Two-step codes and passkeys | Codes work once, and each server has a name of its own in the authenticator app. Passkey requests are signed by the server, end after five minutes and work once. A passkey does not count as a second lock, because the password alone still opens the server |
 | ✅ | Sessions | 32 random bytes, stored only as a hash, `HttpOnly`, `SameSite=Strict`, `Secure` over https, end after 7 days without use or 30 days. Changing the password ends all others |
 | ✅ | The cookie alone opens nothing | Browsers send cookies to every port of an address, so other apps on the server would get it. Each call also needs a key that only this page holds |
@@ -61,10 +65,10 @@ PraxelOS is a program that people run on a server of their own. Nobody signs up 
 | ✅ | Headers | Content policy, no framing, `nosniff`, no referrer, no camera or location, HSTS over https |
 | ✅ | Add-ons | They wear the look you choose, but learn nothing else about the desktop. Run in a locked frame with a pass for their own folder only, and end with the session |
 | ✅ | Known problems in packages | `node tests/advisories.mjs`: two reports, about secret keys in `rsa` and `crypto-bigint`. PraxelOS only checks signatures there, with public keys |
-| ✅ | History | Every change is written down in **Activity, History** |
+| ✅ | History | Every change is written down in **Activity, History**, with who made it once there is more than one person |
 | ✅ | AI | Chats have no power over the server. Monthly limit, cost counter |
-| ➖ | Requests to private addresses | The owner has a terminal on the same server, so blocking them would protect nothing |
-| ➖ | Database rules, tenants, roles | One owner, no database |
+| ✅ | Requests to private addresses | The news of a guest are fetched from public websites only. Each address is looked up and checked, also those a page sends on to. The owner and administrators have a terminal on the same server, so blocking them would protect nothing |
+| ➖ | Database rules, tenants | No database. Each person has a folder of their own, and every call reads the one of whoever is signed in |
 
 ### Found and fixed before the first release
 
@@ -121,6 +125,21 @@ PraxelOS is a program that people run on a server of their own. Nobody signs up 
 51. When the page was loaded again, the terminal answered old questions once more, and the answers landed in the command line as odd letters.
 52. On servers without cron, such as a small Debian, **Schedule** could not do anything. The installer brings it now.
 53. Whoever followed the guide after losing a server could be stopped by its second step, if there was more than one copy of the settings.
+
+### Found and fixed before 0.6.0
+
+The first two were in 0.5.0 as well.
+
+1. Strangers who kept guessing could keep the owner's password sign-in shut for as long as they liked.
+2. A setting changed less than half a second before the page closed was lost.
+3. A guest could have had the server fetch addresses inside your network, through the news.
+4. **Restart tonight at 3**, pressed on a page that was left open overnight, would have restarted the server a minute later.
+5. The first password of a new person was never shown if the dialog was closed before the server had answered.
+6. Locking one tab threw away what was written in another one.
+7. A late answer to a question from before the lock brought the door down again.
+8. An upload that was under way when the door came down did not go on.
+9. A lock without a connection signed out only the page. Now the server hears of it as soon as it answers.
+10. On Oracle's servers a new name would have been gone after the next restart.
 
 ### Attacks tried
 
@@ -241,7 +260,7 @@ Measured in a browser on an old, busy laptop, through an SSH tunnel as in the gu
 | ✅ | Packing | Everything is compressed. The terminal and the logos of the store's apps load when they are needed |
 | ✅ | Adding an icon pack | 23,700 icons are read and in their places after 6 seconds |
 | ✅ | On the server | One program of 9.4 MB (8.4 for Arm) that uses about 6 to 9 MB of memory, 15 while it works with a pack of 23,700 icons |
-| ➖ | Database indexes, connection pools, a network of copies (CDN) | No database, one user |
+| ➖ | Database indexes, connection pools, a network of copies (CDN) | No database, a handful of people |
 
 ## 4. Search engines
 
@@ -255,10 +274,13 @@ Measured in a browser on an old, busy laptop, through an SSH tunnel as in the gu
 | | Item | Note |
 |---|---|---|
 | ✅ | Installing | One command, on the server or from your own computer, and the same one brings a newer version. If a new version does not start, the one before comes back by itself. A damaged download is refused, and half a download does nothing |
-| ✅ | First run | Setup code, password, then **First steps**: a second lock, the key file, nightly copies, the first app and the phone. In a container the page names the command that works there |
+| ✅ | First run | Five short steps: the setup code, your name, picture and password, the time zone, the look, and the desktop gets ready. Loading the page again goes on where you were. Then **First steps**: a second lock, the key file, nightly copies, the first app and the phone. In a container the page names the command that works there |
+| ✅ | More people | Names, pictures, roles, first passwords, apps for guests, locking and removing an account. Whoever is new chooses their own password, picture and look |
+| ✅ | Leaving the desk | Lock by hand or by itself. The windows stay open behind the door with what you wrote |
+| ✅ | Restarting, switching off, updating | A screen says what the server is doing and ticks a step when it happened. It can be planned for later and called off |
 | ✅ | In a container | The lines of [docker.md](docker.md) were typed one by one on a server without PraxelOS. Setup, apps, projects, backups, terminals, icon packs, add-ons and passkeys work there. What belongs to the server itself does not, as the guide says |
 | ✅ | Work that is cut off | An update waits for a backup that is under way. If the server stops in the middle of one, the app that stood still for it starts again, the half copy goes, and a message says so |
-| ✅ | Forgotten password | `sudo /usr/local/bin/praxel-os reset-login` on the server |
+| ✅ | Forgotten password | The owner or an administrator gives a new first password. For the owner: `sudo /usr/local/bin/praxel-os reset-login` on the server |
 | ✅ | Empty, waiting and error states | Each app has its own, in plain words, with the next step |
 | ✅ | Settings stay | On the server, the same on every device. Two devices that change them at the same time do not undo each other: `node tests/join.mjs` tries 4,000 such pairs |
 | ✅ | Fits every screen | 54 views in all ten looks at 320×568, 360×640, 390×844, 844×390, 768×1024, 820×1180, 1180×820, 1366×768 and 1920×1080: nothing is cut off and no page scrolls. Windows were also tried in a quarter of the screen and at the smallest size they can have, and a phone with its keyboard open |
@@ -279,7 +301,7 @@ Measured in a browser on an old, busy laptop, through an SSH tunnel as in the gu
 | ✅ | A page for each failure | Wrong address, not signed in, broken request, add-on pass ran out, server off. One drawing, one sentence, one next step |
 | ✅ | Server off | The page is kept in the browser and tries again every 20 seconds. An open desktop says "No connection" and carries on by itself |
 | ✅ | Errors never show code | Answers from the framework are put in plain words |
-| ➖ | Maintenance page, captcha | One user |
+| ➖ | Maintenance page, captcha | Nobody can sign up. An open page follows a restart or an update by itself |
 
 ## 6. Accessibility
 

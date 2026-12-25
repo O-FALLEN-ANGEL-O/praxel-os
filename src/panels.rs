@@ -1,5 +1,5 @@
 //! Data for home screen widgets, and read-only access for the Windows widget app.
-use crate::{ai, docker, metrics, system, util::*, web, Shared};
+use crate::{ai, docker, metrics, people::Me, system, util::*, web, Shared};
 use axum::{
     extract::{Path, Query, State},
     http::HeaderMap,
@@ -108,23 +108,21 @@ fn feed(xml: &str) -> Value {
 pub struct Url {
     url: String,
 }
-pub async fn news(State(app): State<Shared>, Query(q): Query<Url>) -> Res<Json<Value>> {
+pub async fn news(State(app): State<Shared>, who: Me, Query(q): Query<Url>) -> Res<Json<Value>> {
     web::check(&q.url)?;
+    let agent = "Mozilla/5.0 (feed reader)";
     let get = async {
-        let o = [
-            ("url", q.url.as_str()),
-            ("location", ""),
-            ("max-redirs", "4"),
-            ("user-agent", "Mozilla/5.0 (feed reader)"),
-        ];
-        let (code, body) = web::call(&o, 15).await?;
+        let o = [("url", q.url.as_str()), ("location", ""), ("max-redirs", "4"), ("user-agent", agent)];
+        let (code, body) = if who.guest() { web::public(&q.url, agent).await? } else { web::call(&o, 15).await? };
         let f = feed(&body);
         if code != 200 || f["items"].as_array().is_none_or(|i| i.is_empty()) {
             return Err(failed("That address is not a news feed (RSS or Atom)"));
         }
         Ok(f)
     };
-    cached(&app, &q.url, 900, get).await.map(Json)
+    // What was found inside for an administrator is not for a guest who knows the address.
+    let key = if who.guest() { format!("public {}", q.url) } else { q.url.clone() };
+    cached(&app, &key, 900, get).await.map(Json)
 }
 pub async fn spend(State(app): State<Shared>) -> Json<Value> {
     Json(ai::spent(&app))

@@ -1,5 +1,10 @@
 //! Passkeys (WebAuthn): sign in with a fingerprint, face or security key.
-use crate::{auth, util::*, vault, Shared};
+use crate::{
+    auth,
+    people::{self, Me, OWNER},
+    util::*,
+    vault, Shared,
+};
 use axum::{
     extract::{Path, State},
     http::HeaderMap,
@@ -11,7 +16,7 @@ use hmac::{Hmac, Mac};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::sync::LazyLock;
+use std::{path::Path as FsPath, sync::LazyLock};
 
 pub fn b64(b: &[u8]) -> String {
     e::STANDARD.encode(b)
@@ -32,8 +37,23 @@ struct Key {
     host: String,
     created: u64,
 }
-fn load(app: &Shared) -> Vec<Key> {
-    read_json(&app.dir.join("passkeys.json")).unwrap_or_default()
+const FILE: &str = "passkeys.json";
+fn load(home: &FsPath) -> Vec<Key> {
+    read_json(&home.join(FILE)).unwrap_or_default()
+}
+pub fn count(home: &FsPath) -> usize {
+    load(home).len()
+}
+pub fn forget_all(home: &FsPath) -> std::io::Result<()> {
+    match std::fs::remove_file(home.join(FILE)) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+    }
+}
+/// The person who has such a key.
+fn whose(app: &Shared, f: impl Fn(&Key) -> bool) -> Option<String> {
+    let ids: Vec<String> = app.auth.lock().people.iter().map(|p| p.id.clone()).collect();
+    ids.into_iter().find(|id| load(&people::home(&app.dir, id)).iter().any(&f))
 }
 /// The name in the address bar, without the port: passkeys belong to it.
 fn site(h: &HeaderMap) -> Res<String> {
@@ -118,9 +138,9 @@ fn verify(spki: &[u8], message: &[u8], sig: &[u8]) -> bool {
     }
     false
 }
-pub async fn list(State(app): State<Shared>) -> Json<Value> {
+pub async fn list(who: Me) -> Json<Value> {
     Json(
-        load(&app)
+        load(&who.file(""))
             .iter()
             .map(|k| json!({ "id": k.id, "name": k.name, "host": k.host, "created": k.created }))
             .collect(),
@@ -130,14 +150,18 @@ pub async fn list(State(app): State<Shared>) -> Json<Value> {
 pub struct Confirm {
     current: String,
 }
-pub async fn begin_add(State(app): State<Shared>, h: HeaderMap, Json(b): Json<Confirm>) -> Res<Json<Value>> {
+pub async fn begin_add(State(app): State<Shared>, who: Me, h: HeaderMap, Json(b): Json<Confirm>) -> Res<Json<Value>> {
     let site = site(&h)?;
-    auth::confirm(&app, b.current).await?;
-    let ids: Vec<String> = load(&app).into_iter().map(|k| k.id).collect();
+    auth::confirm(&app, &who, b.current).await?;
+    let ids: Vec<String> = load(&who.file("")).into_iter().map(|k| k.id).collect();
     // A device keeps one passkey for each site and user. Two servers that are both opened as localhost
-    // would take each other's place, so every server is a user of its own.
-    let user = vault::server_id(&app.dir)?;
-    Ok(Json(json!({ "challenge": challenge(), "site": site, "have": ids, "user": user, "server": host_name() })))
+    // would take each other's place, so every server is a user of its own, and so is everyone on it.
+    let mut user = vault::server_id(&app.dir)?;
+    if who.id != OWNER {
+        user.push_str(&who.id);
+    }
+    Ok(Json(json!({ "challenge": challenge(), "site": site, "have": ids, "user": user, "server": host_name(),
+                    "name": who.name })))
 }
 #[derive(Deserialize)]
 pub struct Add {
@@ -147,7 +171,7 @@ pub struct Add {
     data: String,
     key: String,
 }
-pub async fn add(State(app): State<Shared>, h: HeaderMap, Json(b): Json<Add>) -> Res<Json<Value>> {
+pub async fn add(State(app): State<Shared>, who: Me, h: HeaderMap, Json(b): Json<Add>) -> Res<Json<Value>> {
     let (count, asked) = check(&h, "webauthn.create", &un(&b.client)?, &un(&b.data)?)?;
     let spki = un(&b.key)?;
     use p256::pkcs8::DecodePublicKey;
@@ -160,10 +184,10 @@ pub async fn add(State(app): State<Shared>, h: HeaderMap, Json(b): Json<Add>) ->
     spend(&app, &asked)?;
     let name = b.name.trim().chars().take(40).collect();
     let key = Key { id: b.id, name, key: b.key, count, host: site(&h)?, created: now() };
-    change(&app.dir.join("passkeys.json"), |all: &mut Vec<Key>| {
-        if all.iter().any(|k| k.id == key.id) {
-            return Err(conflict("That passkey is already here"));
-        }
+    if whose(&app, |k| k.id == key.id).is_some() {
+        return Err(conflict("That passkey is already here"));
+    }
+    change(&who.file(FILE), |all: &mut Vec<Key>| {
         if all.len() >= 20 {
             return Err(conflict("There are 20 passkeys already. Remove one you no longer use"));
         }
@@ -173,8 +197,8 @@ pub async fn add(State(app): State<Shared>, h: HeaderMap, Json(b): Json<Add>) ->
     app.audit("passkey-add", &b.name);
     Ok(Json(json!({ "ok": true })))
 }
-pub async fn remove(State(app): State<Shared>, Path(id): Path<String>) -> Res<Json<Value>> {
-    change(&app.dir.join("passkeys.json"), |all: &mut Vec<Key>| {
+pub async fn remove(State(app): State<Shared>, who: Me, Path(id): Path<String>) -> Res<Json<Value>> {
+    change(&who.file(FILE), |all: &mut Vec<Key>| {
         all.retain(|k| k.id != id);
         Ok(())
     })?;
@@ -182,12 +206,12 @@ pub async fn remove(State(app): State<Shared>, Path(id): Path<String>) -> Res<Js
     Ok(Json(json!({ "ok": true })))
 }
 pub fn available(app: &Shared, h: &HeaderMap) -> bool {
-    site(h).is_ok_and(|s| load(app).iter().any(|k| k.host == s))
+    site(h).is_ok_and(|s| whose(app, |k| k.host == s).is_some())
 }
 pub async fn begin(State(app): State<Shared>, h: HeaderMap) -> Res<Json<Value>> {
     let site = site(&h)?;
     // The device lists its own passkeys, so nobody can read key ids here without signing in.
-    if !load(&app).iter().any(|k| k.host == site) {
+    if whose(&app, |k| k.host == site).is_none() {
         return Err(not_found("No passkey is set up for this address"));
     }
     Ok(Json(json!({ "challenge": challenge(), "site": site })))
@@ -201,26 +225,26 @@ pub struct Proof {
 }
 /// A passkey is something you have plus your face, finger or PIN, so no code is asked.
 pub async fn login(State(app): State<Shared>, h: HeaderMap, Json(b): Json<Proof>) -> Res<Response> {
-    let r = (|| {
+    let r: Res<String> = (|| {
         let (client, data) = (un(&b.client)?, un(&b.data)?);
         let (count, asked) = check(&h, "webauthn.get", &client, &data)?;
         let (message, signature, site) =
             ([&data[..], &Sha256::digest(&client)[..]].concat(), un(&b.signature)?, site(&h)?);
-        change(&app.dir.join("passkeys.json"), |all: &mut Vec<Key>| {
-            let k = all
-                .iter_mut()
-                .find(|k| k.id == b.id && k.host == site)
-                .ok_or_else(|| not_found("This server no longer knows that passkey"))?;
+        let gone = || not_found("This server no longer knows that passkey");
+        let who = whose(&app, |k| k.id == b.id && k.host == site).ok_or_else(gone)?;
+        change(&people::home(&app.dir, &who).join(FILE), |all: &mut Vec<Key>| {
+            let k = all.iter_mut().find(|k| k.id == b.id && k.host == site).ok_or_else(gone)?;
             if !verify(&un(&k.key)?, &message, &signature) || (count > 0 && count <= k.count) {
                 return Err(bad("That passkey was not accepted"));
             }
             spend(&app, &asked)?;
             k.count = count;
             Ok(())
-        })
+        })?;
+        Ok(who)
     })();
     match r {
-        Ok(()) => Ok(auth::enter(&app, &h)),
+        Ok(who) => auth::enter(&app, &h, &who),
         Err(e) => {
             auth::wrong_passkey(&app, &h);
             // 404 lets the browser forget a passkey that was removed here.

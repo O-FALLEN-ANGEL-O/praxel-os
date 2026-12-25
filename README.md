@@ -26,8 +26,11 @@ Everything works on phones, tablets and computers, and every app fits one screen
 | **Projects** | Build your own code from Git to staging, release it, go back. A version that does not answer is never put live |
 | **Domains** | Cloudflare DNS records, and a warning before a certificate ends |
 | **People and keys** | Accounts, sudo and SSH keys on the server |
+| **Settings** | Your look, people, lock, notifications, the name and time zone of the machine, and restarts planned for the night |
 | **Containers, Services, Updates, Schedule, Network** | Docker, systemd, system updates, cron and the firewall without commands |
 | **Add-ons** | Music, a book Reader and a video Library, or [your own](docs/plugins.md), each locked in its own frame |
+
+**More people.** Give your family or your team a way in of their own, with their own desktop and only [the apps you choose](docs/people.md). Lock the screen when you leave, and find your windows as they were.
 
 **First steps** takes a new owner through the rest: a second lock, a copy of the key, nightly copies, the first app, and the way to open it on a phone.
 
@@ -53,13 +56,14 @@ Problems reach you in PraxelOS and through ntfy, Telegram, email, WhatsApp or a 
 
 - It listens only on the server itself until you decide otherwise, so a new install is not on the internet.
 - Setup needs a one-time code that only someone on the server can read.
-- Passwords are stored with Argon2. You can sign in with a passkey or a two-step code, wrong tries slow down, and Settings can end any session.
+- Passwords are stored with Argon2. You can sign in with a passkey or a two-step code, wrong tries slow down without shutting you out of a browser you use, and Settings can end any session.
 - A session has two halves: a cookie, and a key that only the page of PraxelOS holds. An app on another port of the same address gets the cookie too, and the cookie alone opens nothing.
 - Saved passwords, keys and tokens are encrypted with AES-256-GCM. The key is `/var/lib/praxel-os/secret.key`: keep a copy, because backups leave it out.
 - Other websites cannot trigger actions. Names, paths and other text reach a program as text, never as part of a command.
 - The installer compares the program with the checksum of its release, and GitHub signs which source it was built from.
 - `tests/attack.mjs` tries to break in. What it tried, and what held, is in the [launch checklist](docs/LAUNCH_CHECKLIST.md).
-- **Whoever signs in controls the server.** Use a long password and two-step sign-in. Found a weakness? [Tell us in private](SECURITY.md).
+- Guests reach only the apps you chose and their own settings. Everything else is closed to them on the server, not just hidden on the page.
+- **The owner and administrators control the whole server.** Use a long password and two-step sign-in. Found a weakness? [Tell us in private](SECURITY.md).
 
 ## What it contacts
 
@@ -102,5 +106,5 @@ It also runs [as a Docker container](docs/docker.md), with fewer features.
 ## What could come next
 
 1. Copying backups to another server or to object storage by itself
-2. Several people with limited rights inside PraxelOS
+2. Other languages
 3. Certificates without Cloudflare

@@ -1,66 +1,57 @@
-import { h, fill, icon, api, field, thing, dropKey } from './core.js';
+// Before the desktop: what this server looks like, who is there, and the door.
+import { h, fill, api, thing, dropKey } from './core.js';
+import { sameKey } from './key.js';
 import { prefs, setPrefs, load } from './prefs.js';
-import { bigTime, longDay } from './clock.js';
-import { canPasskey, usePasskey } from './passkey.js';
+import { me, whoAmI } from './me.js';
+import { signIn, rise, clear, lock, locked, remember } from './door.js';
+import { starting, onStage, bare } from './stage.js';
+import { tell } from './tabs.js';
 
 const root = document.getElementById('root');
 /** What to show when the desktop cannot start. */
 function trouble(e = {}) {
-  document.getElementById('login')?.remove();
+  opening.end(); clear(); bare();
   fill(root, h('main', { class: 'notice' }, thing(e.status ? 'broken' : 'unplugged'), h('h1', {}, e.status ? 'PraxelOS could not start' : 'Your server is not answering'), h('p', {}, e.status ? e.message : 'Either this device is offline or the server is. Nothing you did is lost.'), h('button', { type: 'button', class: 'btn primary', onclick: () => location.reload() }, 'Try again')));
 }
 /** The desktop itself is a file of its own, so that the door shows sooner. It comes while you type your password. */
 const desk = () => import('./desk.js').catch(() => { trouble(); return new Promise(() => {}); });
-async function enter(first) {
-  const early = (path) => api(path).catch(() => null), given = { apps: early('apps?last=1'), addons: early('plugins') };
-  const [p, { start, firstLook }] = await Promise.all([api('prefs'), desk()]);
-  load(p);
-  document.getElementById('login')?.classList.add('out');
-  setTimeout(() => document.getElementById('login')?.remove(), 430);
-  await start(given);
-  if (first) setTimeout(firstLook, 500); // when the door has gone up
+/** What the desktop wants to know first. Nothing of it holds up the rest. */
+const early = () => { const ask = (path) => api(path).catch(() => null); return { apps: ask('apps?last=1'), addons: me.role === 'guest' ? null : ask('plugins') }; };
+/** Somebody is in. `word`: the password they typed, which only a new person needs once more. */
+async function enter(word) {
+  opening.say('Getting your settings'); import('./desk.js').catch(() => {}); const [p] = await Promise.all([api('prefs'), whoAmI()]); load(p, me.id);
+  if (me.fresh || prefs.steps.at) { const { goOn } = await import('./welcome.js'), own = me.role === 'owner'; opening.end(); return goOn(word, early).then((r) => open(r, own)).catch(trouble); }
+  opening.say('Opening your apps'); remember(); if (word !== undefined) tell('in', me.id); const { start } = await desk(); await start(early()); rise(); opening.end();
 }
-/** The door: the time on the wall, and a form below its name plate. The same place as the desktop, not another page. */
-function signIn(setup, passkey, container) {
-  document.getElementById('login')?.remove();
-  const err = h('div', { class: 'err', role: 'alert' }), time = h('time', { class: 'num' }), day = h('div', { class: 'day' });
-  const tick = () => { fill(time, bigTime()); day.textContent = longDay(); }; tick(); const t = setInterval(tick, 5000);
-  const pw = h('input', { type: 'password', name: 'password', id: 'pw', autocomplete: setup ? 'new-password' : 'current-password', required: true, minlength: setup ? 12 : null });
-  const code = h('input', { name: 'code', inputmode: 'numeric', autocomplete: 'one-time-code' }), codeRow = h('div', { hidden: true }, field('Six-digit code', code, 'From your authenticator app'));
-  const first = h('input', { name: 'setup', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, required: setup });
-  const user = h('input', { type: 'text', name: 'username', autocomplete: 'username', value: 'owner', hidden: true, 'aria-hidden': 'true', tabindex: -1 });
-  const go = h('button', { class: 'btn primary', type: 'submit' }, setup ? 'Create my account' : 'Sign in');
-  const inside = async () => { clearInterval(t); await enter(setup); };
-  const form = h('form', { method: 'post', 'data-name': prefs.name, onsubmit: async (e) => {
-    e.preventDefault(); go.disabled = true; err.textContent = '';
-    try {
-      const r = setup ? await api('auth/setup', { body: { code: first.value, password: pw.value } }) : await api('auth/login', { body: { password: pw.value, code: code.value } });
-      if (r.code_required) { codeRow.hidden = false; code.required = true; code.focus(); return; }
-      await inside();
-    } catch (x) {
-      err.textContent = x.message; form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake'); navigator.vibrate?.(30);
-      if (!setup) (codeRow.hidden ? pw : code).select();
-    } finally { go.disabled = false; }
-  } }, setup ? [h('h1', {}, 'Set up your server'), h('p', {}, container ? 'To see the setup code, run this on the server:' : 'The installer showed a setup code at its end. To see it again, run this on the server (root needs no sudo):', h('code', {}, container ? 'docker exec praxel-os praxel-os setup-code' : 'sudo /usr/local/bin/praxel-os setup-code')), field('Setup code', first)] : h('h1', { class: 'sr' }, `Sign in to ${prefs.name}`),
-  user, field(setup ? 'New password' : 'Password', pw, setup && 'At least 12 characters. A few random words work well.'), codeRow, err,
-  h('div', { class: 'go' }, go, !setup && passkey && canPasskey() && h('button', { type: 'button', class: 'btn', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; err.textContent = ''; try { await usePasskey(); await inside(); } catch (x) { err.textContent = x.message; } finally { b.disabled = false; } } }, icon('fingerprint'), 'Use a passkey')));
-  document.body.append(h('main', { id: 'login', class: setup ? 'first' : '' }, h('section', { class: 'now', 'aria-label': 'Now' }, time, day), form));
-  if (!matchMedia('(pointer:coarse)').matches) (setup ? first : pw).focus();
-}
-document.addEventListener('signed-out', () => { dropKey(); location.reload(); });
+/** The desktop stands before the last scene of the first start goes up. */
+async function open({ given, scene }, first) { const { start, firstLook } = await desk(); await start(given); scene.end(); remember(); if (first) setTimeout(firstLook, 600); }
+
+// A name or a picture that changes in Settings is the new one on the door as well.
+document.addEventListener('me', () => remember());
+// Under a closed door, and while the server restarts, nobody is signed in and that is fine. Otherwise another tab may have
+// signed in again: then this one goes on with that. If not, the door comes down, and nothing that is open is lost.
+// The first start has no desktop yet. It goes on where it was when the page loads again.
+let asking = false;
+document.addEventListener('signed-out', async () => {
+  if (asking || locked() || onStage()) return; if (!me.id || document.querySelector('.door.first')) { dropKey(); return location.reload(); }
+  asking = true; const same = await sameKey(me.id); asking = false; if (locked() || onStage()) return;
+  if (same) return document.dispatchEvent(new Event('signed-in')); dropKey(); lock(true, 'Your sign-in has ended. Sign in again to go on');
+});
+const opening = starting();
 async function boot() {
   try {
-    const p = await api('public');
+    const p = await self.first || await api('public'); self.first = null; // boot.js asked already
     let text = 100; try { text = JSON.parse(localStorage.getItem('praxel-look'))?.text || 100; } catch { /* first visit */ } // this device remembers how large you read
     // Your own pictures stay private until you sign in; a drawn scene may show.
     setPrefs({ v: 3, name: p.name, theme: p.theme, paint: p.paint, accent: p.accent, os: p.os, clock24: p.clock24, wallpaper: p.wallpaper, textSize: text });
-    if (p.setup) return signIn(true, false, p.container);
-    if (p.inside) await enter(); else signIn(false, p.passkey);
+    if (p.setup) { const { welcome } = await import('./welcome.js'); opening.end(); return open(await welcome(p, early), true); }
+    if (p.inside) await enter(); else { signIn(p, enter); opening.end(); addEventListener('input', () => { import('./desk.js').catch(() => {}); }, { once: true }); }
   } catch (e) {
     trouble(e);
   }
 }
 // Someone may be asked by a stranger to paste a "fix" here. That would hand over the whole server.
 console.log('%cStop.', 'font:600 40px Barlow Condensed,sans-serif;color:#C24A32'); console.log('%cThis window is for developers. If someone told you to paste something here, they are trying to take over your server.', 'font:16px sans-serif');
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+// It fetches files of its own, and those can wait until this page shows.
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 boot();

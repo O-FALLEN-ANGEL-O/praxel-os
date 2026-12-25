@@ -3,11 +3,13 @@ import { h, fill, icon, isPhone, ago, menu } from './core.js';
 import { fit } from './pages.js';
 import { prefs } from './prefs.js';
 import { osOf } from './themes.js';
+import { me as person, face } from './me.js';
 
-const RECENT = 'praxel-recent';
-const recent = () => { try { return JSON.parse(localStorage.getItem(RECENT)) || []; } catch { return []; } };
+/** One list for each person: the next one on this device need not know what you opened. */
+const list1 = () => `praxel-recent${person.id === 'owner' ? '' : `-${person.id}`}`;
+const recent = () => { try { return JSON.parse(localStorage.getItem(list1())) || []; } catch { return []; } };
 /** Remembers on this device what was opened last. */
-export function opened(id) { try { localStorage.setItem(RECENT, JSON.stringify([[id, Date.now()], ...recent().filter(([x]) => x !== id)].slice(0, 12))); } catch { /* private mode */ } }
+export function opened(id) { try { localStorage.setItem(list1(), JSON.stringify([[id, Date.now()], ...recent().filter(([x]) => x !== id)].slice(0, 12))); } catch { /* private mode */ } }
 
 const groups = (l) => [['Your apps', 'boxes', l.filter((a) => a.docker || a.addon)], ['Tools', 'wrench', l.filter((a) => !a.docker && !a.addon && !a.link)], ['Websites', 'globe', l.filter((a) => a.link)]].filter(([, , x]) => x.length);
 /** Arrow keys walk to the nearest thing in their direction. */
@@ -25,12 +27,12 @@ function walk(p, e) {
 /** desk: { visible, find, button, launch, system, items } from the shell. `from` is the button that asked. */
 export function allApps(desk, from) {
   const old = document.getElementById('pad'); if (old) return old.shut(true);
-  const kind = isPhone() || !['start', 'list', 'grid'].includes(prefs.menu) ? 'boards' : prefs.menu, panel = kind === 'start' || kind === 'list', who = prefs.owner || prefs.name;
+  const kind = isPhone() || !['start', 'list', 'grid'].includes(prefs.menu) ? 'boards' : prefs.menu, panel = kind === 'start' || kind === 'list', who = person.name || prefs.name;
   const search = h('input', { type: 'search', placeholder: 'Find an app', 'aria-label': 'Find an app', oninput: () => draw(search.value.trim()), onkeydown: (e) => { if (e.key === 'Enter') p.querySelector('.icons button.app,.rows button.app')?.click(); } });
   const match = (t) => desk.visible().filter((a) => `${a.name}`.toLowerCase().includes(t.toLowerCase())), none = (t, l) => !l.length && h('p', { class: 'none' }, `No app is called "${t}".`), title = (t) => h('h2', {}, t);
   const shut = (back) => { p.remove(); document.removeEventListener('pointerdown', out, true); if (back) from?.focus?.({ preventScroll: true }); };
   const out = (e) => { if (panel && !p.contains(e.target) && !from?.contains?.(e.target) && !e.target.closest?.('.pop')) shut(); };
-  const me = () => h('button', { type: 'button', class: 'me', title: 'Your name and home screen', onclick: () => desk.launch('settings', { tab: 'home' }) }, h('span', { class: 'who', 'aria-hidden': 'true' }, [...who][0].toUpperCase()), h('span', { class: 'cut' }, who));
+  const me = () => h('button', { type: 'button', class: 'me', title: 'Your name, picture and password', onclick: () => desk.launch('settings', { tab: 'you' }) }, face({ ...person, name: who }), h('span', { class: 'cut' }, who));
   let draw, body;
 
   if (kind === 'start') {
@@ -43,7 +45,7 @@ export function allApps(desk, from) {
       if (list) fill(rows, groups(l).map(([n, , x]) => [title(n), x.map(desk.button)])); else fill(grid, (t ? l : [...pins, ...more].slice(0, 18)).map(desk.button), none(t, l));
       if (!lately.hidden) { const seen = recent().map(([id, at]) => [desk.find(id), at]).filter(([a]) => a).slice(0, 6); fill(last, seen.length ? seen.map(([a, at]) => { const b = desk.button(a); b.append(h('small', { class: 'muted' }, ago(at / 1000))); return b; }) : h('p', { class: 'muted' }, 'What you open shows up here.')); }
     };
-    body = [h('header', {}, search), h('div', { class: 'top1' }, head, swap), grid, rows, lately, h('footer', {}, me(), h('button', { type: 'button', class: 'ib', 'aria-label': 'Restart, shut down or sign out', title: 'Restart, shut down or sign out', 'aria-haspopup': 'menu', onclick: (e) => menu(desk.items().slice(-4), e.currentTarget) }, icon('power')))];
+    body = [h('header', {}, search), h('div', { class: 'top1' }, head, swap), grid, rows, lately, h('footer', {}, me(), h('button', { type: 'button', class: 'ib', 'aria-label': 'Lock, sign out or restart', title: 'Lock, sign out or restart', 'aria-haspopup': 'menu', onclick: (e) => menu(desk.ends(), e.currentTarget) }, icon('power')))];
     setTimeout(() => { fit(grid, { key: 'pins' }); fit(rows, { key: 'every' }); });
   } else if (kind === 'list') {
     const rows = h('div', { class: 'rows' }), nav = h('nav', { class: 'groups', 'aria-label': 'Groups' }); let on = 'Favourites', wait;

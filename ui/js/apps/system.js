@@ -202,7 +202,7 @@ register({ id: 'activity', name: 'Activity', icon: 'history', w: 740, h: 540, wo
     bar(); fill(box);
     if (job) { next = 0; log = h('pre', { class: 'log', tabindex: 0, 'aria-label': 'Task output' }); head = h('div', { class: 'bar' }); fill(box, head, log); follow(); return; }
     if (tab === 'tasks') load(box, () => api('jobs'), (l) => (l.length ? book(l, (j) => j.started, (j, t) => h('button', { type: 'button', class: 'row plain-btn', onclick: () => { job = j.id; show(); } }, t, h('div', { class: 'grow' }, h('div', { class: 'name1' }, j.title), j.last && h('div', { class: 'muted small cut' }, j.last)), chip(j))) : empty('activity', 'No tasks yet', 'Installs, updates and backups write their progress here.')));
-    else load(box, () => api('activity'), (l) => (l.length ? book(l, (a) => a.t, (a, t) => h('div', { class: 'row' }, t, h('div', { class: 'grow' }, h('div', { class: 'cut' }, a.detail || a.action), h('div', { class: 'muted small' }, a.action.replace(/-/g, ' '))))) : empty('activity', 'A clean book', 'Every change made through PraxelOS is written down here.')));
+    else load(box, () => api('activity'), (l) => (l.length ? book(l, (a) => a.t, (a, t) => h('div', { class: 'row' }, t, h('div', { class: 'grow' }, h('div', { class: 'cut' }, a.detail || a.action), h('div', { class: 'muted small' }, a.action.replace(/-/g, ' '), a.who && `, by ${a.who}`)))) : empty('activity', 'A clean book', 'Every change made through PraxelOS is written down here.')));
   }
   ctx.back = () => { if (job && tab === 'tasks') { job = null; show(); return true; } };
   ctx.onpayload = (p) => { if (p.job) { job = p.job; tab = 'tasks'; show(); } };

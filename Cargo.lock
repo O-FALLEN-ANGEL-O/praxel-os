@@ -867,7 +867,7 @@ dependencies = [
 
 [[package]]
 name = "praxel-art"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "png",
  "tiny-skia",
@@ -875,7 +875,7 @@ dependencies = [
 
 [[package]]
 name = "praxel-icons"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "base64",
  "flate2",
@@ -885,7 +885,7 @@ dependencies = [
 
 [[package]]
 name = "praxel-os"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "aes-gcm",
  "argon2",

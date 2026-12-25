@@ -1,4 +1,4 @@
-/* The desktop itself: wallpaper, windows, bar, shelf, home, sign in */
+/* The desktop itself: wallpaper, windows, bar, shelf, home. The door before it is in stage.css */
 :root{--on-wall:#FBF6EA;--off-wall:#1D2529;--u:clamp(66px,calc(5.25vw/var(--z)),96px);--g:12px}
 [data-wall=light],#home [data-on=light]{--on-wall:#1D2529;--off-wall:#FBF6EA}#home [data-on=dark]{--on-wall:#FBF6EA;--off-wall:#1D2529}
 /* A sign without a plate stands on the wallpaper itself. An edge in the other colour, cut like a sticker, keeps it readable on any part of a picture */
@@ -28,7 +28,6 @@
 .win.active::before{content:"";position:absolute;z-index:-1;inset:46px -8px -8px 12px;background:var(--hatch);border-radius:0 0 var(--r-win)}
 [data-theme]:not([data-theme=paper]) .win>.body{outline-color:#000}
 [data-theme=contrast] .win>.body{border-width:1px;outline:0}
-.win.opening{animation:put 130ms var(--ease)}
 .win.max::before{display:none}
 /* A window that fills its space wears a plain bar, as do all of them when the owner prefers that */
 :is(.win.max,[data-frame=bar] .win) .tb{align-self:stretch;max-width:none;border-right-width:1px;border-radius:var(--r-win) var(--r-win) 0 0}:is(.win.max,[data-frame=bar] .win) .tb::after{display:none}
@@ -119,19 +118,7 @@
 #spot li{display:flex;align-items:center;gap:12px;padding:6px 10px;border-radius:3px;cursor:pointer;--s:32px}
 #spot li[aria-selected=true]{background:var(--paint);color:var(--on-paint)}#spot li[aria-selected=true] .muted{color:inherit}
 
-/* ---- Sign in ---- */
-#login{position:fixed;inset:0;z-index:9500;display:grid;align-content:start;justify-items:start;gap:clamp(6px,calc(2.4vh/var(--z)),30px);padding:clamp(24px,calc(9vh/var(--z)),120px) clamp(20px,calc(7vw/var(--z)),120px) 24px;overflow:hidden}
-#login.out{translate:0 -100%;transition:translate 380ms cubic-bezier(.6,0,.8,.4)}
-#login .now time{font-size:clamp(96px,calc(15vw/var(--z)),210px)}
-#login form{margin-top:32px;width:min(372px,100%);background:var(--surface-1);border:3px solid var(--paint);outline:1px solid var(--edge);border-radius:0 7px 7px 7px;padding:18px 18px 20px;display:grid;gap:12px;position:relative}
-#login form::before{content:attr(data-name);position:absolute;left:-4px;bottom:100%;margin-bottom:1px;background:var(--paint);color:var(--on-paint);border:1px solid var(--edge);border-width:1px 1px 0;border-radius:7px 7px 0 0;font:600 18px/1 var(--plate);padding:7px 18px 6px 14px;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#login form::after{content:"";position:absolute;z-index:-1;inset:8px -11px -11px 10px;background:var(--hatch)}
-#login .field{margin:0}#login input{min-height:46px;font-size:17px}#login .btn{min-height:46px;font-size:16px}#login .go{display:grid;gap:10px}
-#login .err{color:var(--danger);font-weight:600;font-size:14.5px}#login .err:empty{display:none}
-#login code{display:block;font:500 14px var(--mono);background:var(--well);border:1px solid var(--border);padding:7px 10px;margin-top:8px;border-radius:2px}
-/* The first page has more to say. Where it does not fit under the clock it stands beside it. */
-@media (min-width:820px) and (min-height:501px) and (max-height:960px){#login.first{grid-template-columns:auto minmax(300px,420px);column-gap:40px;align-items:center;align-content:center;padding-block:24px}}
-@media (max-width:559px) and (max-height:600px){#login.first{padding-block:6px}#login.first form{gap:8px;padding-block:12px}}
+/* A form that was not right shakes its head */
 .shake{animation:shake 320ms}@keyframes shake{20%,60%{translate:-7px 0}40%,80%{translate:7px 0}}
 
 /* ---- Full-page notices: not found, no connection, being repaired ---- */
@@ -170,10 +157,10 @@
 @media (max-width:819px),(max-height:500px){
   :root{--g:10px;--u:calc((min(calc(100vw/var(--z)),560px) - 28px - 3*var(--g))/4)}
   .win{inset:calc(var(--bar-h) + var(--sat)) 0 0!important;width:auto!important;height:auto!important;transform:none!important}
-  .win::before,.tb::after{display:none!important}.win.opening{animation:put 160ms var(--ease)}
+  .win::before,.tb::after{display:none!important}
   .win:not(.active){display:none}
   .tb{align-self:stretch;max-width:none;height:48px;padding:0 6px 0 0;border-width:0;border-radius:0;--s:26px}.tb .title{flex:1;max-width:none;font-size:22px}
-  .ctl,.rz{display:none}.back{display:grid;place-items:center;width:48px;height:48px}
+  .ctl,.rz{display:none}.back{display:grid;place-items:center;width:48px;height:48px;max-height:100%}.back:focus-visible{outline-offset:-4px}
   .win>.body{border-width:0;outline:0;border-radius:0;padding-bottom:var(--sab)}
   #home{flex-direction:column;padding:16px 14px calc(92px + var(--sab));gap:18px}
   #home .icons{order:2;flex:none;grid-template-columns:repeat(4,1fr);row-gap:12px}#home .app{padding-inline:2px}#home .app>.name{font-size:clamp(13.5px,calc(3.9vw/var(--z)),15.5px);padding:0 3px 1px}
@@ -184,8 +171,6 @@
   body.app-open #dock,body.app-open #home{visibility:hidden}
   #bar button{min-width:44px}#bar .hide-p{display:none}
   #pad{padding:14px 14px calc(12px + var(--sab));z-index:8950}#pad .icons{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}
-  #login{align-content:space-between;padding:clamp(24px,calc(9vh/var(--z)),90px) 14px calc(18px + var(--sab))}#login form{width:100%;max-width:440px}#login .now time{font-size:clamp(88px,calc(30vw/var(--z)),150px)}
-  @media (max-height:700px){#login.first .now{display:none}}
 }
 /* Short phones: a smaller clock leaves room for a second board */
 @media (max-width:819px){[data-small~=h640] #home{padding-top:10px;gap:11px}[data-small~=h640] .now time{font-size:62px}[data-small~=h640] .now .day{font-size:20px}[data-small~=h640] .now .state{margin-top:3px}}
@@ -200,9 +185,6 @@
   .now{display:flex;align-items:end;gap:16px;flex-wrap:wrap}.now time{font-size:64px;margin-bottom:4px}.now .state{margin:0;flex-basis:100%}
   #home.pg>.pgbar{flex-direction:column;inset:0 86px 0 auto;width:52px;height:max-content;margin-block:auto;gap:4px}#home .app{padding-inline:2px}#home .app>.name{font-size:14px}#home.pg:has(>.pgbar){padding-right:142px}
   #spot{width:min(720px,calc(calc(100vw/var(--z)) - 20px));margin-top:8px}#spot input{min-height:46px}#spot ul{max-height:calc(calc(100dvh/var(--z)) - 76px)}@media (min-width:560px){#spot ul{display:grid;grid-template-columns:1fr 1fr}}
-  #login{grid-template-columns:1fr minmax(300px,380px);align-content:center;align-items:center;padding-block:8px}#login .now time{font-size:88px}
-  #login.first{grid-template-columns:1fr;justify-items:center}#login.first form{display:block;max-width:700px;columns:2;column-gap:22px;padding-block:12px 6px}#login.first form>*{break-inside:avoid;margin-bottom:8px}#login.first p+.field{break-before:column}
-  @media (max-height:360px){#login.first form{margin-top:0}#login.first form::before{display:none}}
 }
 @media (pointer:coarse){.rz.se{width:28px;height:28px}}
 @media (pointer:coarse) and (min-width:820px) and (min-height:501px){

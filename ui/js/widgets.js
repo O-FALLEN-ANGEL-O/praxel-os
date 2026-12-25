@@ -6,6 +6,7 @@ import { zoom } from './zoom.js';
 import { INKS, onto, pair, mix, contrast } from './art.js';
 import { swatches, iconPicker, lookOf } from './look.js';
 import { KINDS, options } from './faces.js';
+import { guest } from './me.js';
 
 export { spark, meter, placeName } from './faces.js';
 /** Columns and rows of the board. */
@@ -23,6 +24,9 @@ const FIRST = [
   { kind: 'health', face: 'needles', size: 'm', panel: 'enamel' }, { kind: 'weather', face: 'now', size: 'm', panel: 'paper' }, { kind: 'calendar', face: 'tear', size: 's', panel: 'paper' },
   { kind: 'note', size: 's', panel: 'paper', ink: '#F0C463' }, { kind: 'attention', size: 'm', panel: 'paper' }, { kind: 'storage', face: 'tanks', size: 's', panel: 'slate' },
 ];
+/** Those a guest may have. All others show something of the server. */
+const FREE = ['clock', 'calendar', 'weather', 'note', 'todo', 'sign', 'photo', 'countdown', 'zones', 'news', 'launcher', 'search'];
+const may = (kind) => !guest() || FREE.includes(kind);
 const OLD = { gauges: { kind: 'health', face: 'needles' }, system: { kind: 'health', face: 'bars' }, notes: { kind: 'note', ink: '#F0C463' } };
 /** The sizes this widget can have with the face it wears. */
 const sizesOf = (w) => KINDS[w.kind].faces[w.face]?.[2] || KINDS[w.kind].sizes;
@@ -37,7 +41,7 @@ function repair(p) {
 }
 tidy.push(repair);
 /** The owner's widgets. */
-export function widgets() { repair(prefs); return prefs.widgets; }
+export function widgets() { repair(prefs); return prefs.widgets.filter((w) => may(w.kind)); }
 
 // ---- One widget ----
 const face = (w) => KINDS[w.kind].faces[w.face] || Object.values(KINDS[w.kind].faces)[0];
@@ -141,7 +145,7 @@ export function gallery() {
   const add = (kind) => { const k = KINDS[kind], f = Object.keys(k.faces)[0], w = { id: fresh(), kind, face: f, size: sizesOf({ kind, face: f })[0], panel: k.panel || 'paper', ...(k.ink && { ink: k.ink }) }; prefs.widgets.push(w); save(); d.close(); toast(`${k.name} is on your home screen`, { action: 'Change it', run: () => configure(w) }); };
   const all = widgets(), set = h('div', { class: 'wrapseg' }, seg([['', 'As they are'], ...Object.entries(SETS).map(([k, [name]]) => [k, name])], '', (v) => { if (!v) return; const [, s] = SETS[v]; for (const w of all) { w.panel = w.kind === 'note' || w.kind === 'photo' ? w.panel : s.panel; if (w.kind !== 'note') delete w.ink; if (s[w.kind] && KINDS[w.kind].faces[s[w.kind]]) w.face = s[w.kind]; } widgets(); save(); }, 'Dress them all alike'));
   const d = dialog({ title: 'Widgets', wide: true, body: [all.length > 1 && h('div', { style: { 'margin-bottom': '16px' } }, h('p', { class: 'muted small', style: { 'margin-bottom': '6px' } }, 'Dress the ones you have alike'), set),
-    h('div', { class: 'gal' }, Object.entries(KINDS).map(([kind, k]) => h('button', { type: 'button', onclick: () => add(kind) }, preview({ id: 'p', kind, face: Object.keys(k.faces)[0], size: sizesOf({ kind, face: Object.keys(k.faces)[0] }).find((s) => SIZES[s][2] < 3), panel: k.panel || 'paper', ink: k.ink }, 80), h('b', {}, k.name), h('span', { class: 'muted small' }, k.about))))] });
+    h('div', { class: 'gal' }, Object.entries(KINDS).filter(([k]) => may(k)).map(([kind, k]) => h('button', { type: 'button', onclick: () => add(kind) }, preview({ id: 'p', kind, face: Object.keys(k.faces)[0], size: sizesOf({ kind, face: Object.keys(k.faces)[0] }).find((s) => SIZES[s][2] < 3), panel: k.panel || 'paper', ink: k.ink }, 80), h('b', {}, k.name), h('span', { class: 'muted small' }, k.about))))] });
 }
 export function configure(w) {
   const k = KINDS[w.kind], v = structuredClone(w), prev = h('div', { class: 'pvbig' }), show = () => fill(prev, preview(v, 190)), set = (key) => (x) => { v[key] = x; show(); };

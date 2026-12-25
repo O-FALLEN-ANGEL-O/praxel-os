@@ -1,0 +1,70 @@
+/* How windows, menus, messages and new apps come and go (js/motion.js). Only place, size, turn, opacity and what is cut off
+   change, and nothing waits for it. Each look has its own way:
+     kind           strip: only the title bar travels
+     in, out, fit   how long coming, going and a new size take, in milliseconds. menu: the same for a menu
+     size, far      how small a window starts (0: as small as the icon) and how near to the icon (1: on it)
+     turn, fade     degrees it is turned at the far end, and the part of the way on which it fades (0: never)
+     narrow         how much thinner it gets on its way into the dock
+     gone           pull: a closed window is pulled off the screen. Otherwise it shrinks a little and fades */
+:root{--way-kind:sheet;--way-in:220;--way-out:180;--way-fit:170;--way-menu:130ms;--way-size:0;--way-far:1;--way-turn:1.4;--way-fade:0;--way-narrow:0;--way-gone:pull;--way-ease:cubic-bezier(.2,.85,.25,1);--way-off:cubic-bezier(.5,.05,.85,.6)}
+[data-os]{--way-kind:sheet;--way-in:190;--way-out:150;--way-fit:160;--way-size:.3;--way-far:.9;--way-turn:0;--way-fade:.6;--way-gone:fade;--way-ease:cubic-bezier(.15,.85,.25,1);--way-off:cubic-bezier(.4,0,.9,.6)}
+:is([data-os=windows],[data-os=android]){--way-in:200;--way-size:.55;--way-far:.45;--way-fade:.45;--way-ease:cubic-bezier(.1,.9,.2,1)}
+[data-os=mac]{--way-in:210;--way-out:240;--way-fit:180;--way-size:0;--way-far:1;--way-fade:.3;--way-narrow:.7;--way-ease:cubic-bezier(.2,.8,.2,1);--way-off:cubic-bezier(.45,.05,.7,.9)}
+[data-os=gnome]{--way-size:.2}[data-os=kde]{--way-size:.5;--way-far:.5}
+:is([data-os=xp],[data-os=w95]){--way-kind:strip;--way-in:150;--way-out:150;--way-fit:140;--way-fade:0;--way-gone:none}
+[data-os=w95]{--way-in:130;--way-out:130;--way-menu:0ms}
+
+/* ---- Windows ---- */
+.stands{translate:none!important;scale:none!important;rotate:none!important}
+.win.going{z-index:8700!important;pointer-events:none}
+/* the title bar that travels alone */
+.strip{position:fixed;left:0;top:0;z-index:9050;transform-origin:0 0;pointer-events:none;background:var(--tb,var(--paint));border:1px solid var(--edge)}
+@media (max-width:819px),(max-height:500px){
+  /* One window shows at a time. A second one is there only while it goes, or below one that comes */
+  .win:is(.going,.beneath){display:flex}.win.beneath{pointer-events:none}
+  /* The home screen stays until the window covers it */
+  body.app-open :is(#home,#dock){transition:visibility 0s 240ms}
+}
+
+/* ---- Menus, panels and dialogs. They leave after they have closed: nothing in them can be pressed any more ---- */
+:is(.pop,.popped,.mbm){transition:opacity var(--way-menu) ease-in,translate var(--way-menu) ease-in,display var(--way-menu),overlay var(--way-menu);transition-behavior:allow-discrete}
+:is(.pop,.popped,.mbm):not(:popover-open){opacity:0;translate:var(--from,0 -6px);pointer-events:none;interactivity:inert;z-index:9950}
+.mb:has(:popover-open) .mbm{transition:none} /* from one menu of the bar to the next */
+.popped{display:block} /* until js/motion.js takes it away, also where the browser would hide it at once */
+[data-os] .popped .card{background:none;border:0;padding:0}
+dialog,dialog::backdrop{transition:opacity 140ms var(--ease),translate 140ms var(--ease),display 140ms,overlay 140ms;transition-behavior:allow-discrete}
+dialog:not([open]){opacity:0;translate:var(--from,0 12px);pointer-events:none;interactivity:inert;z-index:9950}
+dialog:not([open])::backdrop{opacity:0;pointer-events:none}
+@starting-style{dialog[open]{opacity:0;translate:var(--from,0 12px)}dialog[open]::backdrop{opacity:0}}
+[data-os=w95] dialog,[data-os=w95] dialog::backdrop,[data-motion=off] ::backdrop{transition:none}
+@media (prefers-reduced-motion:reduce){::backdrop{transition:none!important}}
+@media (max-width:819px),(max-height:500px){dialog:not(#spot){--from:0 100%!important;transition-duration:190ms}} /* a sheet from below */
+.quits{pointer-events:none!important}
+
+/* ---- An app that is being installed: pale, and colour rises as far as the work is ---- */
+.art.comes>:not(.full){filter:grayscale(1);opacity:.36}
+.art>.full{position:absolute;inset:0;width:100%;height:100%;clip-path:inset(calc(100% - 100%*var(--level,0)) -12% -12%);transition:clip-path 500ms var(--ease)}
+/* It did not work */
+.art.flaw::after{content:"!";position:absolute;right:-4%;bottom:-4%;width:max(18px,38%);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:700 max(13px,calc(var(--s)*.26))/1 var(--plate);background:#A5371F;color:#FFF6EC;border:2px solid var(--surface-1)}
+.app.off1{pointer-events:none;z-index:5}
+.coming1 p{font-weight:600}.coming1 .track{height:12px}
+
+/* ---- All open windows side by side (js/overview.js) ---- */
+.ov-back{position:fixed;inset:0;z-index:9050;background:rgb(13 18 20/.62);transition:opacity 170ms linear}.ov-back.off{opacity:0}
+[data-os] .ov-back{background:rgb(0 0 0/.44)}
+@starting-style{.ov-back{opacity:0}}
+body.over #wins{z-index:9060}
+body.over .win:not([hidden]){display:flex!important}
+#over{position:fixed;inset:0;z-index:9070;touch-action:none;overflow:clip}
+.ov-slot{position:absolute}
+.ov-pick{position:absolute;inset:-7px -7px -42px;border-radius:calc(var(--r-win) + 4px);display:flex;align-items:flex-end;justify-content:center;padding:4px}
+.ov-pick:hover{outline:2px solid rgb(255 246 236/.6);outline-offset:-1px}
+.ov-pick:focus-visible{outline:3px solid #F6C25C;outline-offset:-1px}[data-os] .ov-pick:focus-visible{outline-color:#FFF} /* everything lies in the dark here, in light looks too */
+.ov-name{--s:20px;display:flex;align-items:center;gap:8px;max-width:100%;min-width:0;padding:3px 11px 4px 7px;background:var(--surface-1);color:var(--text);font:600 15px/1.2 var(--plate);border-radius:max(2px,var(--r-item))}
+.ov-slot>.ib{position:absolute;right:-13px;top:-13px;width:32px;height:32px;background:var(--surface-1);color:var(--text);border:1.5px solid var(--edge);border-radius:50%}
+.ov-pages{position:absolute;inset:auto 0 calc(12px + var(--sab));display:flex;align-items:center;justify-content:center;gap:12px;color:#FFF6EC;font:600 16px var(--plate)}.ov-pages .ib{width:44px;height:44px;color:inherit}.ov-pages .ib:disabled{opacity:.35}
+.ov-slot.aside>.ib{visibility:hidden} /* on a phone only the card in the middle can be closed */
+@media (pointer:coarse){.ov-slot>.ib{width:44px;height:44px;right:-16px;top:-16px}}
+@media (max-height:500px){.ov-pages{inset:0 0 auto auto;padding:4px 8px}}
+@media (forced-colors:active){.ov-slot>.ib,.ov-name{border:1px solid CanvasText}}
+.win:focus{outline:0}

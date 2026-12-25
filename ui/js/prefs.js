@@ -77,9 +77,18 @@ export function resetPrefs() { const { links, notes, todo, snippets, feeds, city
 // ---- Storing them, and hearing of your other devices ----
 /** `known` is what the server holds as far as this page knows, and `rev` the number it gave that. It refuses what is based
     on an older number, so two devices never undo each other: this one takes in what is new first (join.js), then sends both. */
-let known = null, rev = 0, timer = 0, busy = false, left = false, told = false, news = false;
-/** The settings of the server, when the desktop opens. */
-export function load(v) { rev = v.rev; prefs = full(v); known = structuredClone(prefs); apply(); }
+let known = null, rev = 0, timer = 0, busy = false, sent = null, left = false, told = false, news = false;
+/** A page that closes may take its last message with it. So a change the server has not confirmed also waits in this browser. */
+const LEFT = 'praxel-left'; let owner = '', kept = false;
+const leave = (v) => { try { if (v) localStorage.setItem(LEFT, JSON.stringify(v)); else localStorage.removeItem(LEFT); } catch { /* private mode, or no room: then there is only the message */ } kept = !!v; };
+function lost() { let l = null; try { l = JSON.parse(localStorage.getItem(LEFT)); } catch { /* the same */ } leave(null); return l; }
+/** The settings of the server, when the desktop opens. `who` they belong to. */
+export function load(v, who) {
+  rev = v.rev; prefs = full(v); known = structuredClone(prefs); owner = who;
+  // Nothing was stored since, or only what was on its way when the page closed: then the server never heard of these.
+  const l = lost(); try { if (l?.who === who && (l.rev === rev || (l.sent && same(full(l.sent), prefs)))) { prefs = full(l.prefs); store(0); } } catch { /* the ones of the server do */ }
+  apply();
+}
 async function take() {
   const v = await api('prefs'), theirs = full(v), t = structuredClone(theirs);
   // A look is one thing. When both devices put one on, it is the one of this device and not half of each.
@@ -92,12 +101,12 @@ export async function flush() {
   busy = true; left = false;
   try {
     for (let n = 0; n < 5 && !same(prefs, known); n++) {
-      const now = structuredClone(prefs);
+      const now = sent = structuredClone(prefs);
       try { rev = (await api('prefs', { method: 'PUT', body: { ...now, rev }, stay: true })).rev; known = now; } catch (e) { if (e.status !== 409) throw e; await take(); }
     }
-    told = false; left ||= !same(prefs, known);
+    told = false; left ||= !same(prefs, known); if (kept && !left) leave(null);
   } catch (e) { left = true; if (!told) oops(e); told = true; } // hear() tries again when the server answers
-  busy = false;
+  busy = false; sent = null;
 }
 /** Something is still on its way to the server. */
 export const unsaved = () => !!timer || busy || left;
@@ -114,7 +123,7 @@ export async function hear(now, free) {
   if (news && free()) { news = false; apply(); document.dispatchEvent(new CustomEvent('prefs', { detail: 'far' })); document.dispatchEvent(new Event('pages')); }
 }
 // What was written last is stored also when the page closes right after.
-const leaving = () => { if (timer || left) flush(); };
+const leaving = () => { if (!known || !unsaved()) return; leave({ who: owner, rev, prefs, sent }); flush(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) leaving(); }); addEventListener('pagehide', leaving);
 const hexOr = (c, d) => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : d);
 export function apply() {

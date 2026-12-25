@@ -100,7 +100,7 @@ input[type=checkbox]:not(.tick){appearance:none;width:44px;height:24px;border-ra
 input[type=checkbox]:not(.tick)::after{content:"";position:absolute;inset:2px auto 2px 2px;width:16px;border-radius:1px;background:var(--text);transition:transform var(--base) var(--ease)}
 input[type=checkbox]:not(.tick):checked{background:var(--accent)}input[type=checkbox]:not(.tick):checked::after{transform:translateX(20px)}
 [data-theme]:not([data-theme=paper]) input[type=checkbox]:not(.tick):checked::after{background:var(--on-accent)}
-.tick,input[type=range],input[type=radio]{accent-color:var(--accent)}.tick{width:19px;height:19px}
+.tick,input[type=range],input[type=radio]{accent-color:var(--accent)}.tick{width:19px;height:19px;flex:none}
 input[type=range]{margin-inline:0;width:100%;min-height:28px}
 input[type=color]{width:46px;height:36px;padding:3px;border-radius:3px;border:1px solid var(--line);border-bottom-width:2px;background:var(--well)}
 .field{display:grid;gap:5px;margin-bottom:14px}.field>span{font-weight:600}.field small{color:var(--muted);font-size:13px}
@@ -178,14 +178,13 @@ progress:indeterminate{--go:wander var(--time) infinite linear}
 :where(.pg){min-width:0;min-height:0}.pg{overflow:clip!important;overflow-clip-margin:5px;position:relative}.pg-off{display:none!important}.pg-big{overflow:auto!important;overscroll-behavior:contain}
 .pgbar{position:absolute;inset:auto 0 0;display:flex;align-items:center;justify-content:center;gap:10px;height:44px;font:600 16px var(--plate);z-index:3}
 @media (pointer:fine) and (min-height:501px){.pgbar{height:34px}.pgbar .ib{height:34px}}.pgbar .ib{width:44px}@media (pointer:coarse){.pgbar .ib{height:44px}}.pgbar .ib:disabled{opacity:.3}
-.scroll.pg>.pgbar{border-top:1px solid var(--border);background:var(--surface-1)}
+.scroll.pg>.pgbar{box-shadow:0 -1px var(--border);background:var(--surface-1)}.pgbar .ib:focus-visible{outline-offset:-3px}
 .dbody{min-width:0}.dbody.pg:has(>.pgbar){display:flex;flex-direction:column}.dbody.pg>.pgbar{position:static;margin-top:auto;flex:none}.dbody.pg>:not(.pgbar){flex:none}
 
 /* ---- Dialogs, menus, messages ---- */
 dialog{border:3px solid var(--paint);outline:1px solid var(--edge);border-radius:var(--r-win);background:var(--surface-1);color:var(--text);padding:0;width:min(480px,calc(calc(100vw/var(--z)) - 24px));max-height:calc(calc(100dvh/var(--z)) - 40px);overflow:hidden}
 dialog:modal{overscroll-behavior:contain}
 dialog::backdrop{background:rgb(13 18 20/.58);overscroll-behavior:contain}
-dialog[open]{animation:put 130ms var(--ease)}
 @keyframes put{from{opacity:0;translate:0 12px}}
 dialog.wide{width:min(780px,calc(calc(100vw/var(--z)) - 24px))}
 dialog .in{padding:18px 22px 20px}dialog h1{margin-bottom:12px}dialog .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;flex-wrap:wrap}
@@ -195,12 +194,12 @@ dialog .in{padding:18px 22px 20px}dialog h1{margin-bottom:12px}dialog .acts{disp
 .menu button{display:flex;align-items:center;gap:11px;width:100%;min-height:36px;padding:0 10px;border-radius:3px;text-align:left}
 .menu button:hover,.menu button:focus-visible{background:var(--paint);color:var(--on-paint);outline:0}
 .menu button.danger-t:hover,.menu button.danger-t:focus-visible{background:#A5371F;color:#FFF6EC}
-.menu button:disabled{opacity:.45}.menu hr{border:0;border-top:1px solid var(--border);margin:5px 0}
+.menu button .face{width:24px;height:24px;margin:-2px -2px -2px -4px;border:0;font-size:14px;overflow:hidden}.menu button:disabled{opacity:.45}.menu hr{border:0;border-top:1px solid var(--border);margin:5px 0}
 [data-theme=contrast] .menu button:focus-visible{outline:2px solid #fff}
 .panel{width:min(360px,calc(calc(100vw/var(--z)) - 16px));padding:16px;max-height:calc(calc(100dvh/var(--z)) - 60px);overflow:auto}
 /* Messages are tickets */
 #toasts{position:fixed;left:50%;translate:-50% 0;bottom:calc(var(--dock-size) + 46px + var(--sab));display:grid;gap:8px;justify-items:center;z-index:9900;width:max-content;max-width:calc(calc(100vw/var(--z)) - 24px);pointer-events:none;margin:0;border:0!important;outline:0!important;background:none;padding:0;inset-block-start:auto;overflow:visible}
-.toast{display:flex;align-items:center;gap:10px;background:var(--text);color:var(--surface-1);font-weight:500;padding:11px 22px 12px;pointer-events:auto;animation:put 130ms var(--ease);overflow-wrap:anywhere;mask:radial-gradient(circle 7px at 0 50%,#0000 97%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 7px at 100% 50%,#0000 97%,#000) 100% 0/51% 100% no-repeat}
+.toast{display:flex;align-items:center;gap:10px;background:var(--text);color:var(--surface-1);font-weight:500;padding:11px 22px 12px;pointer-events:auto;overflow-wrap:anywhere;mask:radial-gradient(circle 7px at 0 50%,#0000 97%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 7px at 100% 50%,#0000 97%,#000) 100% 0/51% 100% no-repeat}
 .toast.bad{background:#A5371F;color:#FFF6EC}.toast button{flex:none;font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:28px;padding:0 4px}
 .toast :focus-visible{outline-color:currentColor}
 @media (max-width:559px){.toast:has(button+button){flex-wrap:wrap;justify-content:flex-end;row-gap:0}.toast:has(button+button)>span{flex:1 0 100%}}
@@ -242,7 +241,7 @@ dialog .in{padding:18px 22px 20px}dialog h1{margin-bottom:12px}dialog .acts{disp
 }
 /* That, or an upright phone whose keyboard is open */
 @media (max-height:500px){
-  .menu:popover-open{display:grid;grid-template-columns:1fr 1fr;max-height:calc(calc(100dvh/var(--z)) - 12px)}.menu hr{display:none}
+  .menu:is(:popover-open,.popped){display:grid;grid-template-columns:1fr 1fr;max-height:calc(calc(100dvh/var(--z)) - 12px)}.menu hr{display:none}
   dialog textarea{max-height:calc(calc(100dvh/var(--z)) - 262px);min-height:64px}.empty{padding:8px 24px;--s:56px}
   dialog .in{padding:12px 18px}dialog .acts{margin-top:8px}.pad{padding:10px 14px}.bar{padding-block:3px}
   .scroll.pg>.pgbar{flex-direction:column;inset:0 0 0 auto;width:52px;height:auto;gap:4px;border:0;border-left:1px solid var(--border)}.scroll.pg:has(>.pgbar){padding-right:52px}
@@ -250,6 +249,7 @@ dialog .in{padding:18px 22px 20px}dialog h1{margin-bottom:12px}dialog .acts{disp
 /* Fingers: 44 pixels for everything, on tablets as on phones */
 @media (pointer:coarse){th button{min-height:34px;padding:0 4px;min-width:34px}.btn,.menu button,.seg button,.plain-btn{min-height:44px}.toast button{min-height:44px;min-width:44px;margin-block:-8px}.ib{width:44px;height:44px}.seg button{min-width:44px;flex:none}
   input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea{font-size:16px;min-height:44px}
+  input[type=range]{min-height:44px;margin-block:-8px} /* as high as a finger, without moving anything */
   input[type=checkbox]:not(.tick)::before{content:"";position:absolute;inset:-12px -4px}} /* reaches a little past the switch */
 @media (pointer:coarse) and (min-height:501px){.side button{flex-basis:44px;min-height:36px}@container app (max-height:480px){.side button{min-height:28px}}}
 [data-motion=off] *,[data-motion=off] *::before,[data-motion=off] *::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition:none!important}

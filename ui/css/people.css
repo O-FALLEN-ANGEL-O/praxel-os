@@ -1,0 +1,105 @@
+/* People: their pictures, the settings pages about them and about the server (js/apps/you.js, people.js, machine.js, keys.js), and the calculator.
+   1 a picture, 2 forms, 3 You, 4 People, 5 Server, 6 Keyboard, 7 the calculator, 8 small rooms, 9 fingers and forced colours. */
+
+/* ---- 1. A person: a drawn picture, a photo or the first letter. --face says how large ---- */
+.face{width:var(--face,40px);height:var(--face,40px);flex:none;display:grid;place-items:center;overflow:hidden;border:1.5px solid var(--edge);border-radius:4px;background:var(--c,var(--paint));color:var(--on-c,var(--on-paint));font:600 calc(var(--face,40px)*.58)/1 var(--plate);text-transform:uppercase;user-select:none;-webkit-user-select:none}
+.face>:is(svg,img,canvas){display:block;width:100%;height:100%;object-fit:cover}
+[data-os] .face{border:0;border-radius:50%;font:600 calc(var(--face,40px)*.48)/1 var(--font)}
+[data-os=xp] .face{border-radius:4px;border:1px solid var(--line)}[data-os=w95] .face{border-radius:0;border:1px solid var(--text)}
+
+/* The pages of Settings on a phone: two even rows, and in a low or narrow room one button that opens the list */
+.here1.here1{display:none}
+@container app (min-width:300px) and (max-width:539px) and (min-height:481px){.sets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}.sets:not(:has(>:nth-child(8))){grid-template-columns:repeat(6,minmax(0,1fr))}}
+@container app ((max-width:539px) and (max-height:480px)) or (max-width:299px){.sets.sets{padding:0;overflow:visible}.sets>button{display:none}.sets>.here1.here1{display:flex;flex:1;flex-direction:row;gap:10px;padding:0 14px;min-height:44px;border:0;border-radius:0;font-size:16px;font-weight:600;text-align:left}.sets>.here1>.grow{display:block}}
+/* A phone held sideways: two columns beside the page, so the page keeps its height */
+@container app (min-width:512px) and (max-height:403px){.split:has(>.sets){flex-direction:row}.sets.sets{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(calc(44px/var(--z)),56px);align-content:start;width:164px;padding:4px;overflow:visible;box-shadow:inset -1px 0 0 var(--border)}.sets>button{min-height:0;padding:2px 1px;gap:2px;font-size:12.5px;border-radius:4px;border:1px solid transparent}.sets>button[aria-current=true]{border-color:var(--border)}}
+
+/* ---- 2. Forms ---- */
+.field>label{font-weight:600}.with1{display:flex;gap:8px;align-items:stretch}.with1>input{flex:1}.with1>.btn{flex:none}.with1>.ib{height:auto}
+/* A first password is long and has to be read as a whole: on a phone its two buttons stand beside the label */
+.first1{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px 8px}.first1>:is(label,small){grid-column:1/-1}.first1>.ib{height:auto}
+.auto1{width:auto;flex:none}.line:has(>.auto1){flex-wrap:wrap}.line:has(>.auto1)>.grow{flex:1 1 130px}
+.plain1{border:0;padding:0;margin:0 0 14px;min-width:0}.plain1>legend{font-weight:600;padding:0;margin-bottom:7px}
+.dbody>.field:last-child,.dbody>div>.field:last-child,.dbody>div>.plain1:last-child{margin-bottom:4px}
+.pass1{font-family:var(--mono);font-size:15px;font-weight:500}dialog h1:focus-visible{outline:0}
+:is(input,select):user-invalid{border-color:var(--danger)}
+
+/* ---- 3. You ---- */
+.you1{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 24px;align-items:center;padding:16px 0 10px}.you1 .field{margin-bottom:10px}
+.face1{position:relative;--face:112px;border-radius:4px}.face1:focus-visible{outline-offset:3px}[data-os] .face1{border-radius:50%}:is([data-os=xp],[data-os=w95]) .face1{border-radius:0}
+.pen1{position:absolute;right:-7px;bottom:-7px;width:34px;height:34px;display:grid;place-items:center;border-radius:4px;background:var(--accent);color:var(--on-accent);border:1.5px solid var(--edge)}.face1:hover .pen1{translate:0 -2px}
+[data-os] .pen1{right:0;bottom:0;border-radius:50%;border:2px solid var(--surface-1)}[data-os=w95] .pen1{border-radius:0;border:0;box-shadow:var(--raise);background:var(--btn);color:var(--text)}
+.drop{outline:3px dashed var(--accent);outline-offset:3px}
+.pick1{display:flex;gap:16px;align-items:center;margin-bottom:12px;--face:84px}.pick1 .grow{display:grid;gap:5px;justify-items:start}
+.faces1{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:4px;--face:58px}
+.faces1 button{display:grid;place-items:center;padding:4px;border:2px solid transparent;border-radius:6px;justify-self:center}.faces1 button:hover{background:var(--fill-2)}.faces1 button[aria-pressed=true]{border-color:var(--text)}
+[data-os] .faces1 button{border-radius:50%}[data-os] .faces1 button[aria-pressed=true]{border-color:var(--accent-text)}:is([data-os=xp],[data-os=w95]) .faces1 button{border-radius:0}
+.crop1{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;--face:240px}.crop1 canvas{touch-action:none;cursor:grab}.crop1 canvas:active{cursor:grabbing}.crop1 .face:focus-within{outline:2px solid var(--focus);outline-offset:2px}.crop1 canvas:focus-visible{outline:0}
+
+/* ---- 4. People ---- */
+.head2{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+.people1{list-style:none;margin:8px 0 0;padding:0}.person1{display:flex;align-items:center;gap:13px;min-height:62px;padding:8px 0;border-bottom:1px solid var(--border);--face:44px}.person1:last-child{border:0}
+.person1 h3 small{font:400 13px/1 var(--font);color:var(--muted);margin-left:7px}.person1 p{color:var(--muted);font-size:13.5px}.person1 .chip{margin-top:3px;white-space:normal}
+.may1{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}.may2{display:flex;gap:11px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--line);border-radius:var(--r-input);cursor:pointer}.may2 input{width:19px;height:19px;margin:1px 0 0;flex:none}.may2 b{display:block}.may2 small{color:var(--muted);font-size:13.5px}
+.may2:hover{background:var(--fill)}.may2:has(:checked){border-color:var(--text);background:var(--fill-2)}[data-os] .may2:has(:checked){border-color:var(--accent-text)}.may2:has(:focus-visible){outline:2px solid var(--focus);outline-offset:2px}.may2 input:focus-visible{outline:0}
+.apps1{display:grid;grid-template-columns:repeat(auto-fill,minmax(164px,1fr));gap:0 12px}.app1{display:flex;align-items:center;gap:10px;min-height:46px;--s:32px;cursor:pointer;min-width:0}.app1 input{margin:0;flex:none}.app1>span:last-child{overflow-wrap:anywhere}
+/* The way in, as a ticket: the picture on the stub, what they need to the right of the tear line */
+.invite1{display:flex;border:1.5px solid var(--edge);background:var(--slip);--face:72px}.invite1>.face{margin:16px;align-self:center}
+.invite1 dl{margin:0;padding:10px 16px 12px;border-left:2px dashed var(--line);flex:1;min-width:0;display:grid;gap:7px}.invite1 dt{font-size:13px;color:var(--muted)}.invite1 dd{margin:0;font-weight:600;font-size:16px}.invite1 .pass1{font:600 17px/1.3 var(--font)}
+[data-os] .invite1{border:1px solid var(--border);border-radius:var(--r-card)}
+
+/* ---- 5. Server ---- */
+.card>form.field:last-child,.cols1 .field{margin-bottom:8px}
+.cols1{display:grid;gap:12px 28px}@container app (min-width:700px){.cols1{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}}
+.clock1{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;align-content:start}.clock1>div{flex:1;min-width:180px}.clock1 .big{display:block;font-size:46px}.clock1 .big small{font-size:.45em;margin-left:.2em}
+.line:has(>.acts1){flex-wrap:wrap;gap:8px 14px}.line:has(>.acts1)>.grow{flex:1 1 200px}
+.plan1{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;padding:12px 16px 13px;margin-bottom:12px;background:var(--slip-warn);clip-path:polygon(0 0,calc(100% - 13px) 0,100% 13px,100% 100%,0 100%)}.plan1 .grow{flex:1 1 200px}.plan1 b{font:600 23px/1.1 var(--plate)}.plan1 p{color:var(--muted);font-size:14px}[data-theme=paper] .plan1 p{color:inherit}
+[data-os] .plan1{clip-path:none;border-radius:var(--r-card)}
+
+/* ---- 6. Keyboard: key caps with a hard lower edge ---- */
+.keys1{margin:0}.keys1 .line{min-height:36px;padding:3px 0}.keys1 dd{margin:0}.caps1{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px 0;align-items:center}.caps1>span{display:inline-flex;gap:4px}.caps1 i{font-style:normal;color:var(--muted);font-size:13px;margin:0 8px}
+.caps1 kbd{min-width:29px;padding:5px 8px 6px;text-align:center;font:600 14px/1 var(--font);border:1.5px solid var(--text);border-bottom-width:4px;border-radius:4px;background:var(--well)}
+[data-os] .caps1 kbd{border-color:var(--line);border-width:1px 1px 3px;border-radius:6px}[data-os=w95] .caps1 kbd{border:0;border-radius:0;background:var(--btn);box-shadow:var(--raise)}
+
+/* ---- 7. The calculator. In the own look an adding machine: paper above, painted metal below ---- */
+.calc0{flex:1;min-height:0;display:grid;grid-template:"tabs" auto "roll" minmax(0,1fr) "show" auto "pad" auto/minmax(0,1fr)}.calc0[data-page=unit]{display:flex;flex-direction:column}
+.calc1{display:contents}[data-page=unit]>.calc1{display:flex;flex:1;min-height:0}
+.top2{grid-area:tabs;padding:10px 12px;display:flex;justify-content:center;flex:none}
+.roll1{grid-area:roll;position:relative;min-height:0;display:flex;justify-content:center;overflow:hidden;background:var(--surface-3)}
+.paper1{list-style:none;margin:12px 0 0;padding:6px 14px;width:min(84%,330px);display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:#FBF6EA;color:#1D2529;border:solid #1D2529;border-width:1.5px 1.5px 0;align-self:stretch}
+.paper1:not(.on){align-self:flex-end;max-height:calc(100% - 12px);padding-top:16px;border-top:0;clip-path:polygon(0 7px,4% 1px,9% 8px,15% 2px,21% 7px,27% 0,34% 6px,40% 1px,47% 8px,53% 2px,60% 7px,67% 1px,73% 6px,80% 0,86% 7px,92% 2px,96% 8px,100% 3px,100% 100%,0 100%)}.paper1.on{margin-top:0;border-top:0}.paper1:empty{height:34px}
+.paper1 li{display:flex;gap:10px;align-items:baseline;justify-content:space-between;border-bottom:1px dashed #C9B78F;flex:none}.paper1 li:last-child{border:0}
+.paper1 button{min-height:30px;padding:2px 3px;text-align:left;overflow-wrap:anywhere;font:500 13.5px/1.25 var(--mono);color:#4B5552}.paper1 button+button{font:600 21px/1.1 var(--plate);color:#1D2529;text-align:right;flex:none;max-width:62%}.paper1 button.red{color:#A5371F}.paper1 button:hover{text-decoration:underline}.paper1 button:focus-visible{outline-color:#1D5672;outline-offset:-2px}
+.wind1{display:flex}.wind1 .ib:disabled{opacity:.4}
+.show1{grid-area:show;position:relative;padding:16px 14px 4px}.show1::before{content:"";position:absolute;inset:0 0 auto;height:7px;background:var(--edge)}
+.show1>div{display:flex;align-items:center;gap:6px;min-height:38px;justify-content:flex-end}.out1{flex:1;min-width:0;container-type:inline-size;text-align:right;font:600 24px/1.1 var(--plate);font-variant-numeric:tabular-nums}.out1 span{display:block;white-space:nowrap;font-size:clamp(11px,170cqi/var(--n,12),24px)}.out1.bad{font-size:16px}
+.line1.line1{min-height:46px;text-align:right;font:600 28px/1.1 var(--plate);font-variant-numeric:tabular-nums}.line1[data-long="1"]{font-size:21px}.line1[data-long="2"]{font-size:16px}
+.keys2{grid-area:pad;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:46px;gap:6px;padding:4px 14px 14px}.keys2 .btn{min-height:0;padding:0 0 3px;font:600 23px/1 var(--plate)}.keys2 .k-eq{grid-column:5;grid-row:3/6}
+:root:not([data-os]) :is(.show1,.keys2){background:var(--paint);color:var(--on-paint)}:root:not([data-os]):not([data-theme=contrast]) .line1{background:#1B2326;color:#FBF6EA;border-color:#0A0E10}
+:root:not([data-os]):not([data-theme=contrast]) .keys2 .btn{border:1.5px solid var(--edge);color:#1D2529;background:#F1E8D6;box-shadow:inset 0 -3px 0 #C9B78F}:root:not([data-os]):not([data-theme=contrast]) .keys2 .btn:hover{background:#FFFDF7}:root:not([data-os]):not([data-theme=contrast]) .keys2 .btn:active{box-shadow:none;padding:2px 0 0}
+:root:not([data-os]):not([data-theme=contrast]) .keys2 .k-op{background:#C9DDE0;box-shadow:inset 0 -3px 0 #8DB9C6}:root:not([data-os]):not([data-theme=contrast]) .keys2 .k-c{background:#C24A32;color:#FFF9EE;box-shadow:inset 0 -3px 0 #8F3222}:root:not([data-os]):not([data-theme=contrast]) .keys2 .k-c:hover{background:#A63E28}:root:not([data-os]):not([data-theme=contrast]) .keys2 .k-eq{background:#E3A136;box-shadow:inset 0 -3px 0 #B87A22}:root:not([data-os]):not([data-theme=contrast]) .keys2 .k-eq:hover{background:#EDB04C}
+[data-theme=contrast] .paper1{background:#000;color:#FFF;border-color:#FFF}[data-theme=contrast] .paper1 button{color:#FFF!important}
+[data-os] .roll1{background:none}[data-os] .paper1{background:none;color:inherit;border:0;width:100%;padding-inline:16px;clip-path:none!important}[data-os] .paper1 li{border-bottom-color:var(--border);border-bottom-style:solid}[data-os] .paper1 button{color:var(--muted);font-family:var(--font)}[data-os] .paper1 button+button{color:var(--text);font:500 18px/1.2 var(--font)}[data-os] .paper1 button.red{color:var(--danger)}[data-os] .paper1 button:focus-visible{outline-color:var(--focus)}
+[data-os] .show1{padding-top:4px}[data-os] .show1::before{display:none}[data-os] .line1.line1{font-family:var(--font);font-weight:500}[data-os] .out1{font-family:var(--font);font-weight:500;color:var(--muted)}[data-os] .keys2 .btn{font:500 18px/1 var(--font);padding:0}
+.out1.bad{color:var(--danger);overflow-wrap:anywhere}:root:not([data-os]) .out1.bad{color:inherit}
+.units1{display:grid;grid-template-columns:1fr 1fr;gap:6px}.units1 button{display:flex;align-items:baseline;gap:7px;min-height:44px;padding:7px 10px 8px;text-align:left;border-bottom:1px solid var(--border);min-width:0}.units1 button:hover{background:var(--fill-2)}.units1 b{font:600 22px/1.1 var(--plate);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.units1 span{color:var(--muted);font-weight:600}.units1 [aria-current]{background:var(--fill-2)}.units1[data-kind=size] button:first-child{grid-column:1/-1}[data-os] .units1 b{font:500 18px/1.2 var(--font)}
+
+/* ---- 8. Small rooms ---- */
+@container app (min-width:560px){.units1{grid-template-columns:repeat(4,minmax(0,1fr))}.units1[data-kind=time]{grid-template-columns:repeat(5,minmax(0,1fr))}.units1[data-kind=heat]{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container app (min-width:560px) and (min-height:441px){.calc0[data-page=sum]{grid-template:"tabs tabs" auto "roll show" auto "roll pad" minmax(0,1fr)/minmax(0,1fr) minmax(300px,400px)}.keys2{grid-auto-rows:minmax(46px,74px);align-content:start}.show1::before{height:0}}
+/* An upright phone that is small: the keys at their smallest, so that a line of paper still shows */
+@container app (max-width:559px) and (min-height:441px) and (max-height:560px){.top2{padding-block:4px}.show1{padding-top:10px}.keys2.keys2{grid-auto-rows:44px;gap:4px;padding:3px 12px 8px}}
+@container app (max-width:350px){.units1 button{padding-inline:6px;gap:5px}.units1 b,[data-os] .units1 b{font-size:18px}}
+@container app (max-height:440px) and (max-width:480px){.top2.top2{padding-inline:3px}.top2 .seg button{padding-inline:7px}}
+@container app (max-height:440px){.calc0 :is(.btn,.ib):focus-visible{outline-offset:-3px}}
+/* A small phone in its browser: all keys in four rows. The figures stay where they are, the rest stands beside them. */
+@container app (max-width:420px) and (min-height:341px) and (max-height:440px){.top2{padding-block:4px}.show1{padding:9px 10px 2px}.keys2.keys2.keys2{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:44px;gap:4px;padding:3px 10px 8px}.keys2 .btn:nth-child(1){grid-area:1/5}.keys2 .btn:nth-child(5){grid-area:1/6}.keys2 .btn:nth-child(2){grid-area:2/5}.keys2 .btn:nth-child(3){grid-area:2/6}.keys2 .btn:nth-child(4){grid-area:3/5}.keys2 .btn:nth-child(10){grid-area:3/6}.keys2 .k-eq{grid-area:4/5/5/7}}
+@container app ((max-height:440px) and (min-width:421px)) or (max-height:340px){.calc0[data-page=sum]{grid-template:"tabs pad" auto "roll pad" minmax(0,1fr) "show pad" auto/minmax(0,1fr) minmax(0,1.15fr)}.top2{padding:6px 8px}.keys2{padding:7px;gap:5px;grid-auto-rows:minmax(0,1fr)}.show1{padding:9px 8px 2px}.show1::before{height:4px}.show1>div{min-height:30px}.line1.line1{min-height:38px;font-size:22px}}
+@container app (max-width:520px){.you1{gap:10px 16px}.face1{--face:84px}.pen1{width:30px;height:30px}.person1>.stamp{order:3}.person1{gap:10px}}
+@container app (max-height:340px){.face1{--face:76px}.you1{padding-top:8px}.clock1 .big{font-size:34px}}
+@media (max-width:560px){.first1>label{grid-area:1/1;align-self:center}.first1>.ib{grid-area:1/2;height:44px}.first1>.ib+.ib{grid-area:1/3}.first1>input{grid-column:1/-1}.first1>small{margin-top:0}.pass1{font:500 16px var(--font)}.crop1{grid-template-columns:minmax(0,1fr);justify-items:center;gap:12px;--face:min(240px,calc(100dvh/var(--z) - 330px))}.crop1>div:last-child{width:100%}.invite1{--face:48px}.invite1>.face{margin:12px 10px;align-self:start}.invite1 dl{padding-inline:12px}.pick1{--face:64px;gap:12px}.faces1{grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:2px;--face:42px}.faces1 button{padding:3px}}
+@media (max-height:500px){.crop1{--face:min(240px,calc(100dvh/var(--z) - 170px))}.pick1{--face:52px;margin-bottom:8px}.pick1 p.muted.small:last-child{display:none}.faces1{grid-template-columns:repeat(auto-fill,minmax(58px,1fr));--face:46px}}
+
+/* ---- 9. Fingers and forced colours ---- */
+@media (pointer:coarse){.with1>.ib{width:44px}.line1.line1.line1{min-height:44px}.crop1 input[type=range]{height:44px}.paper1 button{min-height:44px;min-width:44px}.keys2{grid-auto-rows:minmax(44px,54px)}.wind1 .ib{width:44px;height:44px}}
+@media (forced-colors:active){.face{border:1.5px solid CanvasText}.face>svg{forced-color-adjust:none}.may2:has(:checked),.faces1 button[aria-pressed=true]{border-color:Highlight}.invite1,.plan1{border:1px solid CanvasText;clip-path:none}.paper1:not(.on){clip-path:none}}

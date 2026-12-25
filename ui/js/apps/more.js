@@ -1,7 +1,7 @@
 // Backups, People, Domains and Projects.
 import { h, fill, icon, api, q, btn, ib, bytes, ago, agoLong, when, load, confirm, oops, empty, dialog, field, note, menu, isPhone } from '../core.js';
 import { register, S, jobStarted } from '../shell.js';
-import { INKS, onto } from '../art.js';
+import { face as letter } from '../me.js';
 import { placeName } from '../faces.js';
 import { say, clockTime } from './system.js';
 import { download } from './files.js';
@@ -49,8 +49,7 @@ register({ id: 'backups', name: 'Backups', icon: 'archive', w: 800, h: 620, word
 } });
 
 // ---- People and keys ----
-const FACE = ['marigold', 'sea', 'brick', 'pine', 'clay', 'moss', 'sky'];
-const face = (name) => { const c = INKS[FACE[[...name].reduce((v, x) => v + x.charCodeAt(0), 0) % FACE.length]][0]; return h('span', { class: 'face', style: { '--c': c, '--on-c': onto(c) }, 'aria-hidden': 'true' }, name[0]); };
+const face = (name) => letter({ name });
 register({ id: 'people', name: 'People and keys', icon: 'users', w: 740, h: 580, words: 'users accounts ssh keys sudo admin', render(ctx) {
   const box = page(ctx);
   const key = () => h('textarea', { class: 'mono', rows: 4, required: true, spellcheck: false, placeholder: 'ssh-ed25519 AAAA... you@laptop' });
@@ -104,7 +103,7 @@ register({ id: 'projects', name: 'Projects', icon: 'rocket', w: 820, h: 620, wor
   const bay = (p, live) => {
     const [tag, state, port] = live ? [p.live, p.live_state, p.live_port] : [p.staging, p.staging_state, p.staging_port], v = p.versions.find((x) => x.tag === tag), up = state === 'running';
     return h('div', { class: `bay ${live ? 'live' : ''}`, 'data-whole': '' }, h('div', {}, h('h3', {}, live ? 'Live' : 'Staging'), h('p', { class: 'wrap1' }, v ? v.commit || v.tag : live ? 'Nothing is released yet' : 'Build a version to try it here'), v && h('p', { class: 'muted small' }, ago(v.when))),
-      h('div', { class: 'foot' }, v ? h('span', { class: `chip ${up ? 'ok' : 'bad'}` }, up ? `Port ${port}` : 'Stopped') : h('span'), live ? p.versions.length > 1 && btn('Go back', (e) => menu(p.versions.filter((x) => x.tag !== p.live).map((x) => ({ label: `${x.commit || x.tag} (${ago(x.when)})`, icon: 'undo-2', run: () => run(p, 'rollback', x.tag) })), e.currentTarget), { kind: 'plain', icon: 'undo-2' }) : btn('Build', () => run(p, 'staging'), { icon: 'package' })));
+      h('div', { class: 'foot' }, v ? state === 'unknown' ? h('span', { class: 'chip', title: 'Docker did not answer in time' }, 'No answer') : h('span', { class: `chip ${up ? 'ok' : 'bad'}` }, up ? `Port ${port}` : 'Stopped') : h('span'), live ? p.versions.length > 1 && btn('Go back', (e) => menu(p.versions.filter((x) => x.tag !== p.live).map((x) => ({ label: `${x.commit || x.tag} (${ago(x.when)})`, icon: 'undo-2', run: () => run(p, 'rollback', x.tag) })), e.currentTarget), { kind: 'plain', icon: 'undo-2' }) : btn('Build', () => run(p, 'staging'), { icon: 'package' })));
   };
   const get = () => load(box, () => api('projects'), (l) => (l.length ? h('div', { class: 'pad stack' }, say(l.length === 1 ? 'One project' : `${l.length} projects`, 'Build a version for staging, look at it there, then release it to everyone.', btn('Add a project', () => edit(), { icon: 'plus' })),
     l.map((p) => h('section', { class: 'card' }, h('div', { 'data-whole': '', style: { display: 'flex', gap: '4px', 'align-items': 'center', 'margin-bottom': '10px' } }, h('div', { class: 'grow' }, h('h2', { class: 'cut' }, p.name), h('div', { class: 'muted small cut' }, `${p.repo}, ${p.branch}`)), ib('settings', `Settings of ${p.name}`, () => edit(p)), ib('trash-2', `Remove ${p.name}`, () => confirm(`Remove ${p.name}?`, 'Both versions stop. Its stored files stay in Docker until you delete them there.', 'Remove', () => run(p, 'remove')))),

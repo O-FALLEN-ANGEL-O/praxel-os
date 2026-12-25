@@ -93,12 +93,22 @@ fn file(path: &str) -> Option<Arc<File>> {
     if let Some(f) = FILES.lock().get(path) {
         return Some(f.clone());
     }
-    let raw = UI.get_file(path)?;
-    let data =
-        if path == "index.html" { first_page(raw.contents_utf8()?).into() } else { Bytes::from_static(raw.contents()) };
+    let text = |p: &str| UI.get_file(p).and_then(|f| f.contents_utf8());
+    let data = match path {
+        "index.html" => first_page(text(path)?).into(),
+        STYLE => sheets(text("index.html")?).filter_map(text).collect::<Vec<_>>().join("\n").into(),
+        _ => Bytes::from_static(UI.get_file(path)?.contents()),
+    };
     let f = pack(path, data);
     FILES.lock().insert(path.into(), f.clone());
     Some(f)
+}
+/// All style sheets of the page as one file, in the order in which the page names them. Each file is a trip to the
+/// server, and nothing shows before the last sheet is there.
+const STYLE: &str = "css/all.css";
+const SHEET: &str = "<link rel=\"stylesheet\" href=\"/";
+fn sheets(html: &str) -> impl Iterator<Item = &str> {
+    html.split(SHEET).skip(1).filter_map(|x| x.split('"').next())
 }
 /// This script and all it needs. What it loads later, with import(), is not among them.
 fn scripts(p: &str, all: &mut Vec<String>) {
@@ -127,7 +137,15 @@ fn scripts(p: &str, all: &mut Vec<String>) {
 /// Those of the sign-in page come first, those of the desktop after them.
 fn first_page(html: &str) -> String {
     let v = format!("=\"/v/{}/", *BUILD);
-    let mut t = html.to_string();
+    let mut t = String::with_capacity(4 * html.len());
+    for l in html.lines() {
+        if !l.starts_with(SHEET) {
+            t += l;
+            t.push('\n');
+        } else if !t.contains(SHEET) {
+            t += &format!("{SHEET}{STYLE}\">\n");
+        }
+    }
     for d in ["js", "css", "fonts"] {
         t = t.replace(&format!("=\"/{d}/"), &format!("{v}{d}/"));
     }
@@ -341,7 +359,13 @@ mod tests {
         assert!(t.contains(&format!("/v/{}/js/main.js", *BUILD)) && !t.contains("=\"/js/") && !t.contains("=\"/css/"));
         for x in t.split("=\"/v/").skip(1) {
             let p = x.split_once('/').unwrap().1.split('"').next().unwrap();
-            assert!(UI.get_file(p).is_some(), "{p} is missing");
+            assert!(file(p).is_some(), "{p} is missing");
+        }
+        // One style sheet, and every one of ours is in it.
+        assert_eq!(t.matches(SHEET).count(), 1);
+        let all = String::from_utf8(file(STYLE).unwrap().data.to_vec()).unwrap();
+        for f in UI.get_dir("css").unwrap().files() {
+            assert!(all.contains(f.contents_utf8().unwrap()), "{:?} is not in the page", f.path());
         }
         // Every script of the start is named, and only once.
         for f in ["js", "js/apps", "js/art"].iter().flat_map(|d| UI.get_dir(d).unwrap().files()) {

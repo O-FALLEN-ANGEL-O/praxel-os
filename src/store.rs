@@ -4,6 +4,7 @@
 use crate::{
     docker,
     jobs::{self, Step},
+    people::Me,
     util::*,
     Shared,
 };
@@ -159,10 +160,6 @@ fn env_parse(s: &str) -> Env {
         .map(|(k, v)| (k.trim().into(), v.trim().trim_matches('\'').trim_matches('"').into()))
         .collect()
 }
-fn timezone() -> String {
-    let link = std::fs::read_link("/etc/localtime").unwrap_or_default();
-    link.to_string_lossy().split("zoneinfo/").nth(1).unwrap_or("UTC").into()
-}
 fn check_place(app: &Shared, id: &str, port: u16, bind: &str, probe: bool) -> Res<()> {
     bind.parse::<IpAddr>().map_err(|_| bad("Choose who can reach this app"))?;
     if port == 0 {
@@ -202,7 +199,7 @@ pub struct Ask {
     last: Option<String>,
 }
 /// With `?last` the answer comes at once, with the containers as they were a moment ago. A desktop that opens asks this way, and once more when it stands.
-pub async fn list(State(app): State<Shared>, Query(q): Query<Ask>) -> Json<Value> {
+pub async fn list(State(app): State<Shared>, who: Me, Query(q): Query<Ask>) -> Json<Value> {
     let containers = match q.last.and_then(|_| docker::last()) {
         Some(l) => Ok(l),
         None => docker::containers().await,
@@ -218,7 +215,7 @@ pub async fn list(State(app): State<Shared>, Query(q): Query<Ask>) -> Json<Value
         .collect();
     let apps: Vec<Value> = installed(&app)
         .into_iter()
-        .filter(|x| !x.1.kept)
+        .filter(|x| !x.1.kept && (!who.guest() || who.apps.contains(&x.0)))
         .map(|(id, a)| {
             let p = project(&id);
             let states: Vec<&str> = containers
@@ -234,6 +231,12 @@ pub async fn list(State(app): State<Shared>, Query(q): Query<Ask>) -> Json<Value
                 (a, b) if a == b => "running",
                 _ => "partial",
             };
+            // Guests need no more than what opens the app.
+            if who.guest() {
+                return json!({ "id": id, "name": a.manifest.name, "icon": a.manifest.icon, "colors": a.manifest.colors,
+                               "like": a.manifest.like, "port": a.port, "bind": a.bind, "url": a.url,
+                               "custom": a.custom, "state": state });
+            }
             let job = busy.iter().find(|b| b.0 == id).map(|b| &b.1);
             json!({ "id": id, "name": a.manifest.name, "icon": a.manifest.icon, "colors": a.manifest.colors,
                     "like": a.manifest.like, "notes": a.manifest.notes, "site": a.manifest.site, "port": a.port, "bind": a.bind,
@@ -294,7 +297,7 @@ pub async fn install(State(app): State<Shared>, Json(b): Json<Install>) -> Res<J
     }
     env.insert("PORT".into(), port.to_string());
     env.insert("BIND".into(), b.bind.clone());
-    env.insert("TZ".into(), timezone());
+    env.insert("TZ".into(), crate::machine::zone());
     env.insert("APP_URL".into(), if b.url.is_empty() { format!("http://localhost:{port}") } else { b.url.clone() });
     let env = env_text(&env)?;
     std::fs::create_dir_all(&d)?;

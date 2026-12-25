@@ -8,11 +8,13 @@ mod files;
 mod hosts;
 mod icons;
 mod jobs;
+mod machine;
 mod metrics;
 mod notify;
 mod page;
 mod panels;
 mod passkey;
+mod people;
 mod plan;
 mod plugins;
 mod remote;
@@ -68,12 +70,21 @@ pub type Shared = Arc<App>;
 impl App {
     /// One line per change made through PraxelOS, kept on disk.
     pub fn audit(&self, action: &str, detail: &str) {
+        let by = auth::BY.try_with(Clone::clone).ok().flatten();
+        self.audit_by(by.as_deref(), action, detail);
+    }
+    pub fn audit_by(&self, who: Option<&str>, action: &str, detail: &str) {
+        // One person alone knows who it was.
+        let who = who.filter(|_| self.auth.lock().several());
         let _one = self.log.lock();
         let path = self.dir.join("audit.log");
         if std::fs::metadata(&path).is_ok_and(|m| m.len() > 1_000_000) {
             let _ = std::fs::rename(&path, self.dir.join("audit.old.log"));
         }
-        let line = json!({ "t": now(), "action": action, "detail": detail });
+        let mut line = json!({ "t": now(), "action": action, "detail": detail });
+        if let Some(who) = who {
+            line["who"] = json!(who);
+        }
         if let Ok(mut f) = append_private(&path) {
             let _ = writeln!(f, "{line}");
         }
@@ -84,8 +95,12 @@ async fn activity(State(app): State<Shared>) -> Json<Value> {
     let text = std::fs::read_to_string(app.dir.join("audit.log")).unwrap_or_default();
     Json(json!(text.lines().rev().take(300).filter_map(|l| serde_json::from_str(l).ok()).collect::<Vec<Value>>()))
 }
+/// The settings of the owner, which are also how the page looks before somebody signs in.
 pub fn prefs_of(app: &App) -> Value {
-    read_json(&app.dir.join("prefs.json")).filter(Value::is_object).unwrap_or_else(|| json!({}))
+    settings(&app.dir.join("prefs.json"))
+}
+pub fn settings(file: &std::path::Path) -> Value {
+    read_json(file).filter(Value::is_object).unwrap_or_else(|| json!({}))
 }
 /// The number of these settings. It grows with every change, so an open page can tell that another device made one.
 pub fn rev_of(prefs: &Value) -> u64 {
@@ -98,8 +113,11 @@ async fn public(
     h: axum::http::HeaderMap,
 ) -> Json<Value> {
     let p = prefs_of(&app);
-    let setup = app.auth.lock().needs_setup();
-    let mut v = json!({ "setup": setup, "inside": me.is_some(),
+    let (setup, several) = {
+        let a = app.auth.lock();
+        (a.needs_setup(), a.several())
+    };
+    let mut v = json!({ "setup": setup, "inside": me.is_some(), "several": several,
                         "passkey": passkey::available(&app, &h), "wallpaper": scene::outside(&p) });
     for k in ["name", "theme", "paint", "accent", "os", "clock24"] {
         v[k] = p[k].clone();
@@ -110,19 +128,22 @@ async fn public(
     }
     Json(v)
 }
-async fn prefs(State(app): State<Shared>) -> Json<Value> {
-    let mut v = prefs_of(&app);
+async fn prefs(who: people::Me) -> Json<Value> {
+    let mut v = settings(&who.file("prefs.json"));
     v["rev"] = json!(rev_of(&v));
     Json(v)
 }
 /// A page says which settings it started from. Did another device change them since, nothing is saved: the page takes
 /// in what is new and sends both. Without a number everything is replaced.
-async fn prefs_save(State(app): State<Shared>, Json(mut v): Json<Value>) -> Res<Json<Value>> {
+async fn prefs_save(who: people::Me, Json(mut v): Json<Value>) -> Res<Json<Value>> {
     if !v.is_object() {
         return Err(bad("Settings must be an object"));
     }
+    if who.guest() && v.to_string().len() > 500_000 {
+        return Err(bad("Those are more settings than there is room for"));
+    }
     let from = v["rev"].as_u64();
-    let rev = change(&app.dir.join("prefs.json"), |all: &mut Value| {
+    let rev = change(&who.file("prefs.json"), |all: &mut Value| {
         let now = rev_of(all);
         if from.is_some_and(|f| f != now) {
             return Err(conflict("Another device changed the settings in the meantime"));
@@ -143,6 +164,7 @@ fn routes(app: Shared) -> Router {
     // Anyone can call these, so they take little.
     let door = Router::new()
         .route("/api/auth/setup", post(auth::setup))
+        .route("/api/auth/setup/check", post(auth::setup_check))
         .route("/api/auth/login", post(auth::login))
         .route("/api/auth/passkey", post(passkey::begin))
         .route("/api/auth/passkey/login", post(passkey::login))
@@ -157,6 +179,11 @@ fn routes(app: Shared) -> Router {
         .route("/api/auth/totp", post(auth::totp_begin))
         .route("/api/auth/totp/enable", post(auth::totp_enable))
         .route("/api/auth/totp/disable", post(auth::totp_disable))
+        .route("/api/me", get(people::me).put(people::me_save))
+        .route("/api/me/picture", get(people::picture).post(people::picture_save).delete(people::picture_remove))
+        .route("/api/people", get(people::list).post(people::add))
+        .route("/api/people/{id}", post(people::edit).delete(people::remove))
+        .route("/api/people/{id}/picture", get(people::picture_of))
         .route("/api/prefs", get(prefs).put(prefs_save))
         .route("/api/scenes", get(scene::scenes))
         .route("/api/scene/{id}", get(scene::scene))
@@ -177,7 +204,8 @@ fn routes(app: Shared) -> Router {
         .route("/api/services", get(system::services).post(system::service_act))
         .route("/api/logs", get(system::logs))
         .route("/api/updates", get(system::updates).post(system::update_act))
-        .route("/api/power", post(system::power))
+        .route("/api/machine", get(machine::get).post(machine::set))
+        .route("/api/power", post(machine::power))
         .route("/api/network", get(system::network).post(system::firewall))
         .route("/api/cron", get(system::cron).put(system::cron_save))
         .route("/api/files", get(files::list).post(files::op))
@@ -329,7 +357,7 @@ fn main() {
 }
 async fn serve(dir: PathBuf) {
     // No other account gets past this folder, whatever the files inside allow.
-    for d in ["", "apps", "backups", "catalog", "trash", "plugins", "pictures", "icons"] {
+    for d in ["", "apps", "backups", "catalog", "trash", "plugins", "pictures", "icons", "people"] {
         std::fs::create_dir_all(dir.join(d))
             .unwrap_or_else(|e| fatal(format!("cannot use {}: {e}", dir.join(d).display())));
     }

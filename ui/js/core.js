@@ -3,6 +3,7 @@ import { fit } from './pages.js';
 import { zoom, spot } from './zoom.js';
 import { thing, isDrawn, glyph } from './art.js';
 import { setKey, dropKey, mine, link } from './key.js';
+import { joins, quits, slides, gone, towards } from './motion.js';
 export { tile, thing } from './art.js';
 export { dropKey, mine, link } from './key.js';
 
@@ -43,11 +44,11 @@ export const isPhone = () => matchMedia('(max-width:819px),(max-height:500px)').
 export class ApiErr extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 /** stay: a small message that arrives also when the page is closed right after. */
 export async function api(path, { method, body, raw, signal, stay } = {}) {
-  let r; const sent = raw ?? (body !== undefined ? JSON.stringify(body) : undefined);
+  let r; const head = mine(), sent = raw ?? (body !== undefined ? JSON.stringify(body) : undefined);
   try {
     r = await fetch(`/api/${path}`, {
-      method: method || (body !== undefined || raw ? 'POST' : 'GET'), signal, keepalive: !!stay && sent.length < 2e4, // browsers take 64 KB of these at most
-      headers: { ...mine(), ...(body !== undefined && { 'content-type': 'application/json' }) },
+      method: method || (body !== undefined || raw ? 'POST' : 'GET'), signal, keepalive: !!stay && (sent?.length || 0) < 2e4, // browsers take 64 KB of these at most
+      headers: { ...head, ...(body !== undefined && { 'content-type': 'application/json' }) },
       body: sent,
     });
   } catch (e) {
@@ -56,11 +57,19 @@ export async function api(path, { method, body, raw, signal, stay } = {}) {
   }
   const data = await r.json().catch(() => ({}));
   if (r.ok) { if (data.key && path.startsWith('auth/')) setKey(data.key); return data; }
-  if (r.status === 401 && !path.startsWith('auth/')) document.dispatchEvent(new Event('signed-out'));
+  // A late answer to a question from before says nothing about the sign-in of now.
+  if (r.status === 401 && !path.startsWith('auth/') && head['x-praxel'] === mine()['x-praxel']) document.dispatchEvent(new Event('signed-out'));
   throw new ApiErr(r.status, data.error || (r.status === 413 ? 'That is too large' : `The server answered with error ${r.status}`));
 }
-/** Sends a file and says how far it is. The browser streams it, so its size does not matter. */
-export function sendFile(path, file, onprogress) {
+/** Sends a file and says how far it is. The browser streams it, so its size does not matter. When the door came down in between, it waits until the same person is back. */
+export async function sendFile(path, file, onprogress) {
+  for (let k; ;) try { k = mine()['x-praxel']; return await sendOnce(path, file, onprogress); } catch (e) {
+    // The server turns a file away before it has all of it, and a browser may call that a broken connection. So this asks.
+    if (e.status !== 401 && (e.status || !await api('me').then(() => false, (x) => x.status === 401))) throw e;
+    const now = mine()['x-praxel']; if (now !== '1' && now !== k) continue; const back = new Promise((f) => document.addEventListener('signed-in', f, { once: true })); document.dispatchEvent(new Event('signed-out')); await back;
+  }
+}
+function sendOnce(path, file, onprogress) {
   return new Promise((ok, no) => {
     const x = new XMLHttpRequest(), read = () => { try { return JSON.parse(x.responseText); } catch { return {}; } };
     x.open('POST', `/api/${path}`);
@@ -81,11 +90,11 @@ export function toast(text, o = {}) {
   let from; // where the keyboard was before it came in here
   const t = h('div', { class: `toast ${o.bad ? 'bad' : ''}`, onfocusin: (e) => { if (!t.contains(e.relatedTarget)) from = e.relatedTarget; } }, o.bad && icon('triangle-alert'), h('span', {}, text),
     [o.action && [o.action, o.run], ...(o.more || [])].map((a) => a && h('button', { type: 'button', onclick: (e) => {
-      const box = t.parentElement; t.remove(); if (!e.detail) (box?.querySelector('button') || from)?.focus({ preventScroll: true }); a[1](); // no detail: pressed with a key
+      const box = t.parentElement; quits(t); if (!e.detail) (box?.querySelector('.toast:not(.quits) button') || from)?.focus({ preventScroll: true }); a[1](); // no detail: pressed with a key
     } }, a[0])));
-  lift().append(t);
+  joins(lift(), t);
   /** Not from under a mouse, nor while the keyboard is in it. */
-  const end = () => { if (t.matches(':hover,:focus-within')) setTimeout(end, 1000); else t.remove(); };
+  const end = () => { if (t.matches(':hover,:focus-within')) setTimeout(end, 1000); else quits(t); };
   if (!o.stay) setTimeout(end, o.more ? 14000 : o.action ? 8000 : o.bad ? 7000 : 3000);
 }
 /** Puts the place for messages above everything. While a dialog is open, only what is inside it can be pressed or
@@ -113,12 +122,13 @@ export async function doing(ctl, fn) {
   if (ctl) ctl.disabled = true;
   try { return await fn(); } catch (e) { oops(e); } finally { if (ctl) ctl.disabled = false; }
 }
-/** Takes a closed dialog away, but not the messages in it. */
-export function shut(d) { if (d.querySelector('#toasts')) lift(); d.remove(); }
+/** Takes a closed dialog away, but not the messages in it. The search box goes at once: it may be asked for again. */
+export function shut(d) { if (d.querySelector('#toasts')) lift(); if (d.id) d.remove(); else gone(d); }
 let ids = 0;
-export function dialog({ title, body, actions = [], wide, onclose, cancel = true }) {
+/** hold: a click beside it does not close it, because what it says is said only once. */
+export function dialog({ title, body, actions = [], wide, onclose, cancel = true, hold }) {
   const id = `d${++ids}`;
-  const d = h('dialog', { class: wide ? 'wide' : '', 'aria-labelledby': id, closedby: 'any' });
+  const d = h('dialog', { class: wide ? 'wide' : '', 'aria-labelledby': id, closedby: hold ? 'closerequest' : 'any' });
   const err = h('p', { class: 'danger-t small', role: 'alert' });
   const box = h('div', { class: 'dbody' }, body); let pages;
   const form = h('form', { class: 'in', onsubmit: async (e) => {
@@ -127,20 +137,20 @@ export function dialog({ title, body, actions = [], wide, onclose, cancel = true
     if (!a) return d.close();
     const b = form.querySelector('.main-act');
     b.disabled = true; err.textContent = '';
-    try { if ((await a.run()) !== false) d.close(); } catch (x) { err.textContent = x.message; pages?.run(); } finally { b.disabled = false; }
+    try { if ((await a.run()) !== false) { d.dataset.over = 'on'; d.close(); } } catch (x) { err.textContent = x.message; pages?.run(); } finally { b.disabled = false; }
   } },
     h('h1', { id }, title), box, err,
     h('div', { class: 'acts' }, cancel && h('button', { type: 'button', class: 'btn plain', onclick: () => d.close(), autofocus: actions.some((a) => a.kind === 'danger') }, actions.length ? 'Cancel' : 'Close'),
       actions.map((a) => h('button', { type: a.main ? 'submit' : 'button', class: `btn ${a.kind || (a.main ? 'primary' : '')} ${a.main ? 'main-act' : ''}`, onclick: a.main ? null : () => a.run(d) }, a.label))));
   d.append(form);
   d.addEventListener('close', () => { shut(d); onclose?.(); });
-  if (!('closedBy' in HTMLDialogElement.prototype)) {
+  if (!hold && !('closedBy' in HTMLDialogElement.prototype)) {
     const out = (e) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
     let down = false;
     d.addEventListener('pointerdown', (e) => { down = e.target === d && out(e); });
     d.addEventListener('pointerup', (e) => { if (down && e.target === d && out(e)) d.close(); });
   }
-  document.body.append(d);
+  document.body.append(d); d.style.setProperty('--from', towards()); // it comes from there and goes back there
   d.showModal(); lift();
   // The title and the buttons stay in view; a long form gets pages between them.
   pages = fit(box, { limit: () => Math.max(110, parseFloat(getComputedStyle(d).maxHeight) * (d.getBoundingClientRect().height / d.offsetHeight || 1) - form.getBoundingClientRect().height + box.getBoundingClientRect().height - (d.offsetHeight - d.clientHeight) - 1) });
@@ -158,7 +168,7 @@ export function ask(title, label, value, run, action = 'Save') {
 export const moved = (l, x, by) => { const at = l.indexOf(x), o = l.filter((y) => y !== x); if (at >= 0) o.splice(at + by, 0, x); return o; };
 /** items: {label, icon, run, danger, off, on, keys} or null for a divider. `on` marks the one in use. */
 export const menuRows = (items, shut) => items.filter((x) => x || x === null).filter((x, i, a) => x || (i && a[i - 1] && a[i + 1])).map((x) => (x === null ? h('hr')
-  : h('button', { type: 'button', role: x.on == null ? 'menuitem' : 'menuitemradio', 'aria-checked': x.on == null ? null : String(!!x.on), class: x.danger ? 'danger-t' : '', disabled: x.off, onclick: () => { shut(); x.run(); } }, x.icon && icon(x.icon), h('span', { class: 'grow' }, x.label), x.keys && h('kbd', {}, x.keys))));
+  : h('button', { type: 'button', role: x.on == null ? 'menuitem' : 'menuitemradio', 'aria-checked': x.on == null ? null : String(!!x.on), class: x.danger ? 'danger-t' : '', disabled: x.off, onclick: () => { shut(); x.run(); } }, x.face || x.icon && icon(x.icon), h('span', { class: 'grow' }, x.label), x.keys && h('kbd', {}, x.keys))));
 /** at: event or element. */
 export function menu(items, at, content) {
   document.querySelector('.pop')?.remove();
@@ -172,8 +182,9 @@ export function menu(items, at, content) {
   const right = at instanceof Element && from.left + w > W - 8;
   const y = from.bottom + 4 + t > H - 8 ? Math.max(8, from.top - t - 4) : from.bottom + 4;
   m.style.left = `${Math.max(8, Math.min(right ? from.right - w : from.left, W - w - 8))}px`;
-  m.style.top = `${y}px`;
-  m.addEventListener('toggle', (e) => { if (e.newState === 'closed') setTimeout(() => m.remove()); });
+  m.style.top = `${y}px`; slides(m, y < from.top ? 9 : -9);
+  m.addEventListener('beforetoggle', (e) => { if (e.newState === 'closed') m.classList.replace('pop', 'popped'); }); // it only looks as if it were still there
+  m.addEventListener('toggle', (e) => { if (e.newState === 'closed') setTimeout(() => gone(m)); });
   if (!content) {
     m.addEventListener('keydown', (e) => {
       const b = [...m.querySelectorAll('button:not(:disabled)')], i = b.indexOf(document.activeElement);

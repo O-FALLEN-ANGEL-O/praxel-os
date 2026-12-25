@@ -12,6 +12,13 @@ import { menubar } from './topbar.js';
 import { tone } from './wall.js';
 import { zoom } from './zoom.js';
 import { clock, bigTime, longDay, format } from './clock.js';
+import { me, guest, whoAmI, face } from './me.js';
+import { hideKey } from './key.js';
+import { lock, locked } from './door.js';
+import { touched, quiet } from './tabs.js';
+import { away as goAway, onStage } from './stage.js';
+import { arrive, leave, glide, nod, stand, still, asked, watchWork, filling } from './motion.js';
+import { overview, lookAgain, endOverview } from './overview.js';
 
 export const S = { apps: [], alerts: [], jobs: [], metrics: null, off: false, info: {}, sites: {}, addons: [], fleet: [], hosts: [], inbox: [], net: [] };
 /** What this server is. It gets another address when Tailscale comes, so whoever needs those asks again. */
@@ -19,7 +26,7 @@ export const S = { apps: [], alerts: [], jobs: [], metrics: null, off: false, in
 export const project = (path) => { const m = /^https:\/\/github\.com\/[^/]+\/[^/]+(?=\/releases\/)/.exec(S.info.installer || ''); return m && `${m[0]}/${path}`; };
 export const facts = async () => { S.info = await api('info'); drawWidgets('metrics'); return S.info; };
 const REG = new Map();
-/** Add a built-in app: { id, name, icon, w, h, multi, words, render(ctx) }. The shell needs no other change. */
+/** Add a built-in app: { id, name, icon, w, h, multi, words, guests, render(ctx) }. The shell needs no other change. guests: people who only have some of the apps may have this one too. */
 export const register = (m) => REG.set(m.id, m);
 const root = document.getElementById('root');
 let home, dock, bar, wins, z = 10, active = null;
@@ -28,7 +35,7 @@ const open = [];
 // ---- What can be opened ----
 export function catalogue() {
   const all = [
-    ...REG.values(),
+    ...[...REG.values()].filter((a) => !guest() || a.guests),
     ...S.apps.filter((a) => a.port || a.url).map((a) => ({ id: `app-${a.id}`, name: a.name, icon: a.icon, colors: a.colors, like: a.like, docker: a })),
     ...S.addons.filter((a) => a.installed).map((a) => ({ id: `plugin-${a.id}`, name: a.name, icon: a.icon, colors: a.colors, w: 900, h: 620, addon: a, words: a.about, render: (ctx) => frame(ctx, a) })),
     ...prefs.links.map((l) => ({ ...l, link: l })),
@@ -41,16 +48,17 @@ export function catalogue() {
 async function frame(ctx, a) {
   ctx.body.style.overflow = 'hidden';
   try {
-    const { src } = await api(`plugins/${a.id}`, { method: 'POST' }), f = h('iframe', { src, sandbox: 'allow-scripts allow-forms allow-pointer-lock', allow: 'autoplay; fullscreen', title: a.name, style: { flex: 1, border: 0, width: '100%', background: 'var(--surface-1)' } });
+    const pass = async (was) => (await api(`plugins/${a.id}`, was ? { body: { was } } : { method: 'POST' })).src; let at = await pass(); const f = h('iframe', { src: at, sandbox: 'allow-scripts allow-forms allow-pointer-lock', allow: 'autoplay; fullscreen', title: a.name, style: { flex: 1, border: 0, width: '100%', background: 'var(--surface-1)' } });
     const look = () => { const c = getComputedStyle(document.documentElement), theme = Object.fromEntries(['--bg', '--surface-1', '--surface-2', '--surface-3', '--well', '--text', '--muted', '--border', '--line', '--edge', '--fill', '--fill-2', '--accent', '--on-accent', '--accent-text', '--paint', '--on-paint', '--focus', '--danger', '--success', '--warning', '--font', '--plate', '--r-btn', '--r-input', '--r-item', '--btn', '--btn-line', '--shade-btn', '--fine', '--seg', '--raise', '--sink'].map((k) => [k, c.getPropertyValue(k).trim()])); const name = document.documentElement.dataset.theme; f.contentWindow?.postMessage({ theme, name, light: name === 'paper', os: document.documentElement.dataset.os || '' }, '*'); };
-    const hear = (e) => { if (e.source === f.contentWindow && e.data?.praxel === 'ready') look(); };
-    addEventListener('message', hear); document.addEventListener('prefs', look);
-    ctx.onClose(() => { removeEventListener('message', hear); document.removeEventListener('prefs', look); });
+    const hear = (e) => { if (e.source !== f.contentWindow) return; if (e.data?.praxel === 'ready') look(); if (e.data?.praxel === 'here' && document.activeElement === f) touched(); };
+    const back = async () => { try { const now = await pass(at); if (now !== at) f.src = at = now; } catch { /* it says so itself */ } }; // its pass slept while the door was closed
+    addEventListener('message', hear); document.addEventListener('prefs', look); document.addEventListener('signed-in', back);
+    ctx.onClose(() => { removeEventListener('message', hear); document.removeEventListener('prefs', look); document.removeEventListener('signed-in', back); });
     ctx.body.append(f);
   } catch (e) { fill(ctx.body, h('div', { class: 'empty' }, thing('broken'), h('h2', {}, 'This add-on did not open'), h('p', {}, e.message))); }
 }
 let seenAddons = '[]';
-export async function refreshAddons(l) { try { S.addons = (await l) || (await api('plugins')); const now = JSON.stringify(S.addons.filter((a) => a.installed)); if (now === seenAddons) return; seenAddons = now; redraw(); } catch { /* the store shows why */ } }
+export async function refreshAddons(l) { if (guest()) return; try { S.addons = (await l) || (await api('plugins')); const now = JSON.stringify(S.addons.filter((a) => a.installed)); if (now === seenAddons) return; seenAddons = now; redraw(); } catch { /* the store shows why */ } }
 const find = (id) => catalogue().find((a) => a.id === id);
 export function appUrl(a) {
   if (a.url) return a.url;
@@ -63,9 +71,9 @@ export function launch(id, payload) {
   document.getElementById('pad')?.shut(); opened(id);
   if (a.link) return window.open(a.url, '_blank', 'noopener');
   if (a.docker) {
-    if (a.docker.state !== 'running' && a.docker.state !== 'partial') return openWin(REG.get('store'), { app: a.docker.id });
-    const here = ['localhost', '127.0.0.1'].includes(location.hostname);
-    if (!a.docker.url && a.docker.bind === '127.0.0.1' && !here) return openWin(REG.get('store'), { app: a.docker.id });
+    const off = a.docker.state !== 'running' && a.docker.state !== 'partial', here = ['localhost', '127.0.0.1'].includes(location.hostname), near = !a.docker.url && a.docker.bind === '127.0.0.1' && !here;
+    if (guest() && (off || near)) return toast(off ? `${a.name} is not running. Ask whoever looks after this server` : `${a.name} has no address you can reach yet. Ask whoever looks after this server`, { bad: true });
+    if (off || near) return openWin(REG.get('store'), { app: a.docker.id });
     return window.open(appUrl(a.docker), '_blank', 'noopener');
   }
   return openWin(a, payload);
@@ -101,11 +109,16 @@ function snapRect(k) {
   return { max: { x: a.x, y: a.y, w: a.w, h: taskbar() ? a.h : a.H - a.y - (prefs.dock.pos === 'bottom' && !prefs.dock.hide ? a.H - a.y - a.h : 0) }, left: { x: a.x, y: a.y, w: hw, h: a.h }, right: { x: a.x + hw, y: a.y, w: hw, h: a.h },
     tl: { x: a.x, y: a.y, w: hw, h: hh }, tr: { x: a.x + hw, y: a.y, w: hw, h: hh }, bl: { x: a.x, y: a.y + hh, w: hw, h: hh }, br: { x: a.x + hw, y: a.y + hh, w: hw, h: hh } }[k];
 }
-function snap(w, k) {
+/** at once: without the frame travelling there, such as a window that opens in full size. */
+function snap(w, k, now) {
+  if (!now && !w.min) { endOverview(); return glide(w.el, () => snap(w, k, true)); }
   if (!w.back) w.back = { ...w.r };
   w.max = k === 'max'; w.el.classList.toggle('max', w.max); place(w, snapRect(k)); remember(w); signs(w);
 }
-function unsnap(w) { w.max = false; w.el.classList.remove('max'); if (w.back) place(w, w.back); w.back = null; remember(w); signs(w); }
+function unsnap(w, now) {
+  if (!now && !w.min) { endOverview(); return glide(w.el, () => unsnap(w, true)); }
+  w.max = false; w.el.classList.remove('max'); if (w.back) place(w, w.back); w.back = null; remember(w); signs(w);
+}
 /** The signs on the window buttons belong to the look. */
 function signs(w) {
   const up = prefs.ctl === 'line', put = (b, name, label) => { if (b.dataset.i !== name) { b.dataset.i = name; fill(b, icon(name)); } if (label) { b.title = label; b.setAttribute('aria-label', label); } }, [m, z, c] = ['.m', '.z', '.c'].map((k) => w.el.querySelector(`.ctl ${k}`));
@@ -125,6 +138,7 @@ function inside(w) {
   Object.assign(w.r, { w: W, h: H, x: to(w.r.x, a.x + 6, a.x + a.w - W - 6), y: to(w.r.y, a.y + 6, a.y + a.h - H - 6) });
 }
 export function openWin(app, payload) {
+  endOverview();
   const old = !app.multi && open.find((w) => w.app.id === app.id);
   if (old) { focus(old); if (payload) old.ctx.onpayload?.(payload); return old; }
   const n = open.length % 7, a = area(), saved = places[app.id];
@@ -137,8 +151,7 @@ export function openWin(app, payload) {
   const ctl = (cls, label, fn) => h('button', { type: 'button', class: cls, 'aria-label': label, title: label, onclick: fn }); let rest;
   const tb = h('div', { class: 'tb' }, h('button', { type: 'button', class: 'back', 'aria-label': 'Back', onclick: () => history.back() }, icon('chevron-left')), tile(app), title,
     h('div', { class: 'ctl' }, ctl('m', 'Minimize', () => minimize(w)), ctl('z', 'Full size', () => { clearTimeout(rest); if (w.back) unsnap(w); else snap(w, 'max'); }), ctl('c', 'Close', () => close(w))));
-  w.el = h('section', { class: 'win opening', 'aria-label': app.name, onpointerdown: () => focus(w) }, tb, body, ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map((d) => h('div', { class: `rz ${d}`, onpointerdown: (e) => resize(w, d, e) })));
-  w.el.addEventListener('animationend', () => w.el.classList.remove('opening'), { once: true });
+  w.el = h('section', { class: 'win', 'aria-label': app.name, onpointerdown: () => focus(w) }, tb, body, ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map((d) => h('div', { class: `rz ${d}`, onpointerdown: (e) => resize(w, d, e) })));
   signs(w); const full1 = tb.querySelector('.z'); full1.addEventListener('contextmenu', (e) => { e.preventDefault(); places1(w, full1); });
   full1.addEventListener('pointerenter', (e) => { clearTimeout(rest); if (e.pointerType === 'mouse' && prefs.ctl === 'flat') rest = setTimeout(() => places1(w, full1), 520); }); full1.addEventListener('pointerleave', () => clearTimeout(rest));
   tb.addEventListener('pointerdown', (e) => drag(w, e));
@@ -147,38 +160,54 @@ export function openWin(app, payload) {
     body, payload, el: w.el, setTitle: (t) => { title.textContent = t; w.el.setAttribute('aria-label', t); }, close: () => close(w, true),
     onClose: (f) => w.closers.push(f), guard: null, onfocus: null,
     /** Repeat while this window is open and visible. */
-    every(ms, fn) { const run = () => { if (!document.hidden && !w.min && w.el.isConnected) fn(); }; run(); w.timers.push(setInterval(run, ms)); },
+    every(ms, fn) { const run = () => { if (!document.hidden && !locked() && !w.min && w.el.isConnected) fn(); }; run(); w.timers.push(setInterval(run, ms)); },
   };
   open.push(w); wins.append(w.el); if (!isPhone()) { inside(w); fit(w); }
-  if (saved?.max) snap(w, 'max');
+  if (saved?.max) snap(w, 'max', true);
   focus(w);
   if (isPhone()) history.pushState({ win: 1 }, '');
   fitAll(body);
   try { app.render(w.ctx); } catch (e) { console.error(e); fill(body, h('div', { class: 'empty' }, thing('broken'), h('h2', {}, `${app.name} stopped working`), h('p', {}, `Close it and open it again. If it keeps happening, this helps to find out why: ${e.message}`))); }
+  arrive(w.el, asked() || shelved(w)?.getBoundingClientRect()); // it is there and works. How it came is only the picture of it
   return w;
 }
+/** The icon on the shelf that stands for a window. */
+const shelved = (w) => { const b = dock?.querySelector(`[data-app="${CSS.escape(w.app.id)}"]`), i = b?.querySelector('.art'); return i?.getClientRects().length ? i : null; };
 function focus(w) {
+  const back = w.min, was = active;
   if (active !== w) { w.el.style.zIndex = ++z; }
   w.min = false; w.el.hidden = false; active = w;
   open.forEach((x) => x.el.classList.toggle('active', x === w));
   document.body.classList.add('app-open');
-  sync(); w.ctx.onfocus?.();
+  // On a phone one window shows at a time. The one before it stays below until this one has come.
+  below(w, false); if (was && was !== w && isPhone() && !still()) { below(was, true); setTimeout(() => below(was, false), 700); }
+  sync(); w.ctx.onfocus?.(); if (back) arrive(w.el, shelved(w)?.getBoundingClientRect());
 }
 function next() { const v = open.filter((x) => !x.min).sort((a, b) => b.el.style.zIndex - a.el.style.zIndex)[0]; active = null; if (v) focus(v); else { document.body.classList.remove('app-open'); sync(); } }
-function minimize(w) { w.min = true; w.el.hidden = true; next(); }
+/** There to be seen, but not to be used. */
+function below(w, on) { if (w.el.classList.contains('beneath') === on) return; w.el.classList.toggle('beneath', on); w.el.inert = on; }
+/** Whoever was writing in it is not in it any more. */
+const outOf = (w) => { const f = document.activeElement; if (w.el.contains(f)) f.blur(); };
+function minimize(w) {
+  if (w.min) return; endOverview(); w.min = true; outOf(w);
+  leave(w.el, shelved(w)?.getBoundingClientRect(), () => { w.el.hidden = true; }); next(); nod(shelved(w), 110); // it goes first: on a phone the next one takes its place at once
+}
 function close(w, force) {
+  if (!open.includes(w)) return true; // pressed twice
   if (!force && w.ctx.guard?.()) {
     confirm('Close without saving?', 'Your changes in this window will be lost.', 'Close anyway', () => { close(w, true); });
     return false;
   }
   w.timers.forEach(clearInterval); w.closers.forEach((f) => f());
-  open.splice(open.indexOf(w), 1); w.el.remove(); next();
+  for (const n of ['blur', 'focusout', 'change']) w.el.addEventListener(n, (e) => e.stopImmediatePropagation(), true); // it is closed: nothing in it hears of anything any more
+  open.splice(open.indexOf(w), 1); outOf(w); leave(w.el, null, () => w.el.remove()); w.el.classList.remove('active'); next(); lookAgain();
   return true;
 }
 addEventListener('popstate', () => {
-  const d = document.querySelector('dialog[open]');
+  const d = document.querySelector('dialog[open]'); // it stands above everything else, so it goes first
+  if (d && isPhone()) { d.close(); history.pushState({ win: 1 }, ''); return; }
+  if (endOverview()) { history.pushState({ win: 1 }, ''); return; }
   if (!isPhone() || !active) return;
-  if (d) { d.close(); history.pushState({ win: 1 }, ''); return; }
   if (active.ctx.back?.()) { history.pushState({ win: 1 }, ''); return; }
   if (!close(active)) history.pushState({ win: 1 }, '');
 });
@@ -196,7 +225,8 @@ function drag(w, e) {
   document.body.append(ghost);
   track(e, (dx, dy, v) => {
     if (!moved && Math.hypot(dx, dy) < 4) return;
-    if (!moved && w.back) { const b = w.back; unsnap(w); s = { ...b, x: v.clientX / zoom() - b.w / 2, y: s.y }; }
+    if (!moved) stand(w.el);
+    if (!moved && w.back) { const b = w.back; unsnap(w, true); s = { ...b, x: v.clientX / zoom() - b.w / 2, y: s.y }; }
     moved = true;
     place(w, { x: s.x + dx, y: Math.max(area().y, s.y + dy) });
     const L = v.clientX < 12, R = v.clientX > innerWidth - 12, T = v.clientY / zoom() < area().y + 6, hi = v.clientY < innerHeight * .25, lo = v.clientY > innerHeight * .75;
@@ -207,7 +237,7 @@ function drag(w, e) {
 }
 function resize(w, d, e) {
   if (e.button) return;
-  e.stopPropagation(); focus(w);
+  e.stopPropagation(); focus(w); stand(w.el);
   w.back = null; w.max = false; w.el.classList.remove('max'); signs(w);
   const s = { ...w.r };
   track(e, (dx, dy) => {
@@ -227,7 +257,7 @@ function iconMenu(a, e) {
   const inDock = e.target?.closest?.('#dock') || e.currentTarget?.closest?.('#dock');
   menu([
     { label: 'Open', icon: 'external-link', run: () => launch(a.id) },
-    a.docker && { label: 'Manage app', icon: 'settings', run: () => openWin(REG.get('store'), { app: a.docker.id }) }, null,
+    a.docker && !guest() && { label: 'Manage app', icon: 'settings', run: () => openWin(REG.get('store'), { app: a.docker.id }) }, null,
     i < 0 ? { label: 'Put on the shelf', icon: 'plus', off: phone && list.length > 4, run: () => put([...list, a.id]) } : { label: 'Take off the shelf', icon: 'minus', run: () => put(list.filter((x) => x !== a.id)) },
     inDock && i > 0 && { label: 'Move back', icon: 'arrow-left', run: () => move(-1) },
     inDock && i >= 0 && i < list.length - 1 && { label: 'Move forward', icon: 'chevron-right', run: () => move(1) },
@@ -256,11 +286,11 @@ function appButton(a) {
   const off = a.docker && !['running', 'partial'].includes(a.docker.state);
   const b = h('button', { type: 'button', class: 'app', 'data-id': a.id, onclick: () => launch(a.id) }, tile(a, off), h('span', { class: `name ${off ? 'stopped' : ''}` }, a.name), off && h('span', { class: 'sr' }, 'stopped'));
   onMenu(b, (e) => iconMenu(a, e));
-  return draggable(b, a, (id) => { prefs.order = before(catalogue().map((x) => x.id), id, a.id); prefs.dock.items = prefs.dock.items.filter((x) => x !== id || a.id === id); save(); });
+  return draggable(filling(b, a.docker?.id), a, (id) => { prefs.order = before(catalogue().map((x) => x.id), id, a.id); prefs.dock.items = prefs.dock.items.filter((x) => x !== id || a.id === id); save(); });
 }
 const visible = () => catalogue().filter((a) => !prefs.hidden.includes(a.id));
 /** Every app, in the shape the look gives it. */
-export const launchpad = () => allApps({ visible, find, button: appButton, launch, items: systemItems }, document.querySelector('#dock [data-app=launcher]'));
+export const launchpad = () => allApps({ visible, find, button: appButton, launch, items: systemItems, ends: endItems }, document.querySelector('#dock [data-app=launcher]'));
 
 // ---- The shelf ----
 /** Open apps that have no place of their own on the shelf. */
@@ -329,8 +359,9 @@ export { clock, bigTime, longDay } from './clock.js';
 let now = null, homeUnits = null, homeFit = null;
 /** One plain sentence about the server, instead of a greeting. */
 function sentence() {
-  const go = (t, run) => h('button', { type: 'button', onclick: run }, t), up = S.apps.filter((a) => a.state === 'running').length, n = S.alerts.length, who = prefs.owner ? `, ${prefs.owner}` : '';
+  const go = (t, run) => h('button', { type: 'button', onclick: run }, t), up = S.apps.filter((a) => a.state === 'running').length, n = S.alerts.length, who = me.name ? `, ${me.name}` : '';
   if (S.off) return 'Your server is not answering. PraxelOS keeps trying.';
+  if (guest()) return S.apps.length ? `${S.apps.length === 1 ? 'One app is' : `${S.apps.length} apps are`} here for you${who}.` : `No app is here for you yet${who}. Whoever looks after this server can choose some.`;
   if (!S.metrics) return 'Asking your server how it is.';
   if (n) return [go(S.alerts[0].text.replace(/\.$/, ''), () => launch(S.alerts[0].open)), n > 1 && [', and ', go(n === 2 ? 'one more thing' : `${n - 1} more things`, () => notices(B.bell))], '.'];
   if (prefs.steps.on && !S.apps.length) return [`Nothing needs you${who}. `, go('Your first steps', () => launch('start')), ' are waiting.'];
@@ -393,13 +424,21 @@ function buildBar() {
   B.brand = h('button', { type: 'button', class: 'brand', onclick: (e) => (osOf(prefs.os)?.overview && !isPhone() ? launchpad() : systemMenu(e.currentTarget)) }, thing('launcher'), B.name, B.menu);
   B.search = b('Search (Ctrl K)', 'search', spotlight, 'find1'); B.sys = b('Restart, shut down or sign out', 'power', (e) => systemMenu(e.currentTarget), 'sys1');
   B.time = h('button', { type: 'button', class: 'time num', onclick: (e) => calendar(e.currentTarget) }, B.t, B.d); B.desk = h('button', { type: 'button', class: 'desk1', 'aria-label': 'Show the desktop', title: 'Show the desktop', onclick: showDesk });
+  B.load.hidden = B.bell.hidden = guest(); // both tell about the machine
   B.tray = h('div', { class: 'tray' }, B.off, B.jobs, B.load, B.search, B.bell, b('Look', 'palette', (e) => quick(e.currentTarget)), B.sys); B.mb = menus();
   fill(bar, B.brand, B.mb, B.app, h('span', { class: 'grow' }), B.tray, B.time, B.desk); const wide = new ResizeObserver(squeeze); for (const x of [B.tray, B.brand, B.time]) wide.observe(x);
 }
+/** All open windows side by side, to choose one or close some. Once more: back to where you were. */
+export const allWindows = () => overview({ windows: () => open, focus, close, button: (w) => shelved(w)?.getBoundingClientRect() });
+/** Just outside of the screen, on the side that is nearest. */
+function beside(w) { const k = zoom(), W = innerWidth, x = w.r.x * k, m = x + (w.r.w * k) / 2, at = Math.abs(m - W / 2) < W * .04 ? [x, innerHeight + 20] : [m < W / 2 ? -w.r.w * k - 20 : W + 20, w.r.y * k]; return new DOMRect(...at, w.r.w * k, w.r.h * k); }
 /** All windows away, and back. */
 let away = null;
 function showDesk() {
-  const v = open.filter((w) => !w.min); if (v.length) { away = v; for (const w of v) { w.min = true; w.el.hidden = true; } next(); } else if (away) { for (const w of away) if (open.includes(w)) focus(w); away = null; }
+  endOverview();
+  const v = open.filter((w) => !w.min);
+  if (v.length) { away = v; for (const w of v) { w.min = true; outOf(w); leave(w.el, beside(w), () => { w.el.hidden = true; }, { whole: true }); } next(); }
+  else if (away) { for (const w of away) if (open.includes(w)) { w.min = false; w.el.hidden = false; focus(w); arrive(w.el, beside(w), { whole: true }); } away = null; }
 }
 /** Which parts of the bar a look has. The menu of the system is always somewhere: behind the brand, in the menu bar, in the start menu or behind the power button. */
 function shapeBar() {
@@ -421,17 +460,24 @@ function drawBar() {
 let last = '';
 /** Drawing the whole shelf takes a slow phone a tenth of a second, so opening an app only moves the tickets. */
 function sync() { const k = guests().join(); drawBar(); if (k !== last) { last = k; drawDock(); } else mark(); }
-export async function signOut() { await flush(); await api('auth/logout', { method: 'POST' }).catch(() => {}); dropKey(); location.reload(); }
+export async function signOut() { await flush(); hideKey(); await api('auth/logout', { method: 'POST', signal: AbortSignal.timeout(8000), stay: true }).catch(() => {}); dropKey(); location.reload(); }
+/** Signs out, but leaves everything open under the door that comes down. */
+export { lock } from './door.js';
 export function power(action) {
   const re = action === 'reboot';
-  confirm(re ? 'Restart the server?' : 'Shut down the server?', re ? 'Every app stops, then starts again. This page returns when the server is back, usually within two minutes.' : `Nothing on this server will be reachable. To turn it on again you need ${S.info.oracle ? 'the Oracle Cloud console' : 'your provider\'s console, or the button on the machine'}.`, re ? 'Restart' : 'Shut down', async () => { await api('power', { body: { action } }); toast(re ? 'Restarting. This can take two minutes' : 'Shutting down'); });
+  confirm(re ? 'Restart the server?' : 'Shut down the server?', re ? 'Every app stops, then starts again. This page returns when the server is back, usually within two minutes.' : `Nothing on this server will be reachable. To turn it on again you need ${S.info.oracle ? 'the Oracle Cloud console' : 'your provider\'s console, or the button on the machine'}.`, re ? 'Restart' : 'Shut down', async () => { await api('power', { body: { action } }); goAway(action); });
 }
 /** short: what stands in the last row of a menu with groups. */
 function systemItems() {
   return [
-    { label: 'About this server', icon: 'info', run: () => launch('settings', { tab: 'about' }) }, { label: 'Settings', short: 'Settings', icon: 'settings', run: () => launch('settings') }, { label: 'App Store', icon: 'store', run: () => launch('store') }, null,
-    ...(isPhone() ? open.map((w) => ({ label: `Go to ${w.app.name}`, icon: w.app.icon, run: () => focus(w) })) : [{ label: 'All apps', icon: 'layout-grid', run: launchpad }]), isPhone() && !open.length ? false : null,
-    { label: 'Restart server', short: 'Restart', icon: 'rotate-cw', run: () => power('reboot') }, { label: 'Shut down server', short: 'Shut down', icon: 'power', danger: true, run: () => power('shutdown') }, null, { label: 'Sign out', short: 'Sign out', icon: 'log-out', run: signOut }];
+    { label: me.name || 'You', face: face(me), run: () => launch('settings', { tab: 'you' }) }, null,
+    { label: 'About this server', icon: 'info', run: () => launch('settings', { tab: 'about' }) }, { label: 'Settings', short: 'Settings', icon: 'settings', run: () => launch('settings') }, !guest() && { label: 'App Store', icon: 'store', run: () => launch('store') }, null,
+    ...(isPhone() ? open.map((w) => ({ label: `Go to ${w.app.name}`, icon: w.app.icon, run: () => focus(w) })) : [{ label: 'All apps', icon: 'layout-grid', run: launchpad }]), open.length > 1 && { label: 'All open windows', icon: 'copy', keys: 'Ctrl Alt W', run: allWindows }, isPhone() && !open.length ? false : null, ...endItems()];
+}
+/** The ways to stop. */
+function endItems() {
+  return [{ label: 'Lock', short: 'Lock', icon: 'lock', keys: 'Ctrl Alt L', run: lock }, { label: 'Sign out', short: 'Sign out', icon: 'log-out', run: signOut },
+    ...(guest() ? [] : [null, { label: 'Restart server', short: 'Restart', icon: 'rotate-cw', run: () => power('reboot') }, { label: 'Shut down server', short: 'Shut down', icon: 'power', danger: true, run: () => power('shutdown') }])];
 }
 const systemMenu = (e) => menu(systemItems(), e);
 function quick(at) {
@@ -456,15 +502,17 @@ export function spotlight() {
   const point = () => { [...list.children].forEach((l, i) => l.setAttribute('aria-selected', String(i === at))); input.setAttribute('aria-activedescendant', items.length ? `so${at}` : ''); list.children[at]?.scrollIntoView({ block: 'nearest' }); };
   const act = (name, ic, run, words = '') => ({ name, icon: ic, act: true, kind: 'Action', run, words });
   const pool = () => [...catalogue().map((a) => ({ ...a, kind: a.link ? 'Website' : a.docker ? 'App' : a.addon ? 'Add-on' : 'Tool', run: () => launch(a.id) })),
-    act('New terminal', 'terminal', () => launch('terminal', { fresh: true }), 'shell'), act('Add a website', 'link', () => editLink(), 'shortcut bookmark'), act('Install software updates', 'download', () => launch('updates')), act('Change wallpaper', 'image', () => launch('settings', { tab: 'look' }), 'background theme'), act('Add an icon pack', 'palette', chooseIcons, 'icons android material theme look'),
+    act('Add a website', 'link', () => editLink(), 'shortcut bookmark'), act('Change wallpaper', 'image', () => launch('settings', { tab: 'look' }), 'background theme'), act('Your name and picture', 'user', () => launch('settings', { tab: 'you' }), 'profile account password face'),
+    ...(guest() ? [] : [act('New terminal', 'terminal', () => launch('terminal', { fresh: true }), 'shell'), act('Install software updates', 'download', () => launch('updates')), act('Add an icon pack', 'palette', chooseIcons, 'icons android material theme look'), act('Add a person', 'user', () => launch('settings', { tab: 'people' }), 'user account guest family invite'), act('Date and time zone', 'clock', () => launch('settings', { tab: 'machine' }), 'clock hostname server name'),
+      act('Back up now', 'archive', () => launch('backups'), 'restore copy'), act('Ask AI', 'sparkles', () => launch('ai'), 'chat'), act('Restart server', 'rotate-cw', () => power('reboot'), 'reboot'), act('Shut down server', 'power', () => power('shutdown'), 'power off')]),
     ...S.fleet.map((x) => ({ ...act(`Terminal on ${x.name}`, 'server', () => launch('terminal', { host: x.id, title: x.name }), 'ssh'), kind: 'Server' })), ...S.fleet.map((x) => ({ ...act(`Files on ${x.name}`, 'folder', () => launch('files', { host: x.id }), 'sftp'), kind: 'Server' })),
-    ...Object.entries(OS).map(([k, v]) => act(`Look like ${v.name}`, 'palette', () => wearOS(k), 'theme style system os linux windows')), ...Object.entries(STYLES).map(([k, v]) => act(`Use the ${v[0]} layout`, 'palette', () => setStyle(k), 'look theme style')), act('Add widgets', 'layout-grid', gallery), act('Back up now', 'archive', () => launch('backups'), 'restore copy'), act('Ask AI', 'sparkles', () => launch('ai'), 'chat'),
-    act('Restart server', 'rotate-cw', () => power('reboot'), 'reboot'), act('Sign out', 'log-out', signOut, 'lock logout')];
+    ...Object.entries(OS).map(([k, v]) => act(`Look like ${v.name}`, 'palette', () => wearOS(k), 'theme style system os linux windows')), ...Object.entries(STYLES).map(([k, v]) => act(`Use the ${v[0]} layout`, 'palette', () => setStyle(k), 'look theme style')), act('Add widgets', 'layout-grid', gallery),
+    act('All open windows', 'copy', allWindows, 'overview switch task view'), act('Keyboard shortcuts', 'keyboard', () => launch('settings', { tab: 'keys' }), 'keys help'), act('Lock', 'lock', lock, 'screen away'), act('Sign out', 'log-out', signOut, 'logout')];
   const find = () => {
     const t = input.value.trim().toLowerCase(); at = 0;
     items = pool().filter((x) => !t || `${x.name} ${x.words || ''}`.toLowerCase().includes(t)).slice(0, most()); draw();
     clearTimeout(wait);
-    if (t.length > 2) wait = setTimeout(async () => {
+    if (t.length > 2 && !guest()) wait = setTimeout(async () => {
       try { const r = await api(`files/search?${q({ q: t })}`); if (input.value.trim().toLowerCase() !== t) return; const files = r.entries.slice(0, 5).map((f) => ({ name: f.name, kind: f.path.replace(/\/[^/]*$/, '') || '/', icon: f.dir ? 'folder' : 'file', run: () => launch('files', f.dir ? { path: f.path } : { open: f.path }) })); items = [...items.slice(0, Math.max(2, most() - files.length)), ...files].slice(0, most()); draw(); } catch { /* files are an extra here */ }
     }, 250);
   };
@@ -476,30 +524,32 @@ export function spotlight() {
 }
 
 // ---- Live data ----
-let seenApps, ready = false;
+let seenApps, ready = false, round = 0, latest = 0;
 const redraw = () => { if (ready) { drawHome(); drawDock(); } };
 export async function refreshApps(l) { try { const r = (await l) || (await api('apps')), now = JSON.stringify(r); if (now === seenApps) return; seenApps = now; S.apps = r.apps; S.dockerError = r.error; document.dispatchEvent(new Event('apps')); redraw(); } catch { /* shown in the App Store */ } }
 export async function refreshJobs() {
   try {
-    const was = S.jobs; S.jobs = await api('jobs');
+    const n = ++round, l = await api('jobs'); if (n < latest) return; latest = n; const was = S.jobs; S.jobs = l; // two may ask at once, and each end is told once
+    watchWork(S.jobs, api, refreshJobs, (id) => S.apps.find((a) => a.id === id)?.state === 'running');
     for (const j of S.jobs) if (j.status !== 'running' && was.find((x) => x.id === j.id)?.status === 'running') {
-      if (j.status === 'done') toast(`${j.title}: done`, { wait: true }); else if (j.status === 'failed') toast(`${j.title} did not work`, { wait: true, bad: true, action: 'See why', run: () => launch('activity', { job: j.id }) });
+      const app = /^Install (.+)/.exec(j.title)?.[1], a = app && S.apps.find((x) => x.id === j.app);
+      if (j.status === 'done') toast(app ? `${app} is ready` : `${j.title}: done`, { wait: true, ...((a?.port || a?.url) && { action: 'Open', run: () => launch(`app-${j.app}`) }) }); else if (j.status === 'failed') toast(app ? `${app} was not installed` : `${j.title} did not work`, { wait: true, bad: true, action: 'See why', run: () => launch('activity', { job: j.id }) });
       refreshApps(); document.dispatchEvent(new CustomEvent('job-end', { detail: j }));
     }
     const k = S.jobs.map((j) => j.id + j.status).join(); if (k !== S.worked) { S.worked = k; drawWidgets('jobs'); }
     drawBar();
   } catch { /* next round */ }
 }
-async function sites() { for (const l of prefs.links) { S.sites[l.id] = await api(`check?${q({ url: l.url })}`).catch(() => ({ up: false })); drawWidgets('sites'); } }
+async function sites() { if (guest()) return; for (const l of prefs.links) { S.sites[l.id] = await api(`check?${q({ url: l.url })}`).catch(() => ({ up: false })); drawWidgets('sites'); } }
 /** Call after starting a job so its progress shows at once. */
-export function jobStarted(r, show) { refreshJobs().then(() => refreshApps()); if (show) launch('activity', { job: r.job }); }
+export function jobStarted(r, show) { if (show) launch('activity', { job: r.job }); return refreshJobs().then(() => refreshApps()); }
 
 /** given: the lists of apps and add-ons, asked for together with the settings. Usually they are here by now and everything is drawn once. Late ones do not hold up the desktop. */
 export async function start(given = {}) {
   await Promise.race([Promise.all([refreshApps(given.apps), refreshAddons(given.addons)]), new Promise((r) => setTimeout(r, 150))]); ready = true;
   home = h('div', { id: 'home' }); dock = h('nav', { id: 'dock', 'aria-label': 'Shelf' }); bar = h('header', { id: 'bar' }); wins = h('main', { id: 'wins' });
-  fill(root, home, wins, dock, bar); buildBar(); forDesk({ apps: catalogue, launch }); catchFiles();
-  home.addEventListener('contextmenu', (e) => { if (e.target.closest('.app,.widget,.addw')) return; e.preventDefault(); menu([{ label: 'Add widgets', icon: 'plus', run: gallery }, { label: 'Add a website', icon: 'link', run: () => editLink() }, null, prefs.wallpaper.kind === 'scene' && { label: 'Draw another view', icon: 'image', run: redrawScene }, { label: 'Wallpaper, paint and icons', icon: 'palette', run: () => launch('settings', { tab: 'look' }) }, null, { label: 'Open Terminal', icon: 'terminal', run: () => launch('terminal') }], e); });
+  fill(root, home, wins, dock, bar); buildBar(); forDesk({ apps: catalogue, launch }); if (!guest()) catchFiles();
+  home.addEventListener('contextmenu', (e) => { if (e.target.closest('.app,.widget,.addw')) return; e.preventDefault(); menu([{ label: 'Add widgets', icon: 'plus', run: gallery }, { label: 'Add a website', icon: 'link', run: () => editLink() }, null, prefs.wallpaper.kind === 'scene' && { label: 'Draw another view', icon: 'image', run: redrawScene }, { label: 'Wallpaper, paint and icons', icon: 'palette', run: () => launch('settings', { tab: 'look' }) }, !guest() && null, !guest() && { label: 'Open Terminal', icon: 'terminal', run: () => launch('terminal') }], e); });
   // An icon dragged off the shelf leaves it; one dropped on its end joins it.
   for (const n of ['pointermove', 'pointerleave']) dock.addEventListener(n, swell);
   // Typefaces arrive one after another. The pages are made again once for all of them.
@@ -526,11 +576,16 @@ export async function start(given = {}) {
   let phone = isPhone();
   addEventListener('resize', () => { if (phone !== isPhone()) { phone = isPhone(); draw(); if (phone && active) history.pushState({ win: 1 }, ''); } if (!phone) { drawDock(); open.forEach((w) => { if (!w.max) inside(w); fit(w); }); } });
   addEventListener('keydown', (e) => {
+    if (locked()) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !e.target.closest?.('.xterm')) { e.preventDefault(); spotlight(); }
+    // The letters by their place on the keyboard. AltGr is Ctrl and Alt on some, and there it writes letters.
+    const key = e.ctrlKey && e.altKey && !e.getModifierState('AltGraph') && { KeyL: lock, KeyD: showDesk, KeyW: allWindows, Space: allWindows }[e.code]; if (key) { e.preventDefault(); key(); }
+    if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.target.closest?.('input,textarea,select,[contenteditable],.xterm,dialog')) { e.preventDefault(); launch('settings', { tab: 'keys' }); }
     if (e.ctrlKey && e.altKey && active && !isPhone()) { const k = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'max' }[e.key]; if (k) { e.preventDefault(); snap(active, k); } else if (e.key === 'ArrowDown') { e.preventDefault(); if (active.back) unsnap(active); else minimize(active); } }
   });
   addEventListener('beforeunload', (e) => { if (open.some((w) => w.ctx.guard?.())) e.preventDefault(); });
-  const loop = (ms, fn) => { const run = () => { if (!document.hidden) fn(); }; run(); setInterval(run, ms); document.addEventListener('visibilitychange', () => { if (!document.hidden) fn(); }); };
+  // Under the door nothing is asked. Afterwards everything is brought up to date at once.
+  const loop = (ms, fn) => { const run = () => { if (!document.hidden && !locked()) fn(); }; run(); setInterval(run, ms); for (const e of ['visibilitychange', 'signed-in']) document.addEventListener(e, run); };
   // The installed app's shortcuts open one tool, such as /?open=terminal. Only built-in tools, never a link.
   const first = new URLSearchParams(location.search).get('open'); if (first) { history.replaceState(null, '', '/'); if (REG.has(first)) launch(first); }
   let missed = 0, held = false, carried = false, typed = 0;
@@ -541,7 +596,7 @@ export async function start(given = {}) {
   /** Somebody brought a newer PraxelOS while this page was open. With nothing open it loads by itself, but only
       once for each: something on the way may hold on to the old page. */
   const renewed = () => {
-    const { version: v, build: b } = S.metrics; if (!mine || !b || b === mine || b === told || document.querySelector('dialog[open]')) return;
+    const { version: v, build: b } = S.metrics; if (!mine || !b || b === mine || b === told || onStage() || document.querySelector('dialog[open]')) return;
     const quiet = !open.length && free() && !unsaved() && !document.activeElement?.matches('input,textarea');
     if (quiet && sessionStorage.getItem('praxel-build') !== b) { sessionStorage.setItem('praxel-build', b); location.reload(); return; }
     told = b; toast(`PraxelOS ${v} is running now. Reload this page to use it`, { action: 'Reload', run: () => location.reload(), more: [['Later', () => {}]], stay: true });
@@ -549,20 +604,27 @@ export async function start(given = {}) {
   const metrics = async () => {
     try { S.metrics = await api('metrics'); hear(S.metrics.rev, free).then(renewed); S.net.push(S.metrics.now); if (S.net.length > 45) S.net.shift(); missed = 0; drawWidgets('metrics'); } catch (e) { if (!e.status) missed++; }
     if (S.off !== missed > 1) { S.off = missed > 1; if (!S.off) refreshApps(); }
+    if (S.metrics?.me !== undefined && S.metrics.me !== mine1) { if (mine1 !== undefined) changed(); mine1 = S.metrics.me; }
     drawBar(); drawNow();
   };
+  /** Somebody changed what this person may do, or they changed their name on another device. */
+  let mine1; const changed = async () => { const was = me.role + me.fresh; try { await whoAmI(); } catch { return; } if (was !== me.role + me.fresh) return location.reload(); document.dispatchEvent(new Event('me')); refreshApps(); };
+  document.addEventListener('me', () => { drawNow(); drawBar(); });
   facts().catch(oops);
   loop(4000, metrics);
-  loop(3000, refreshJobs);
   loop(20000, () => refreshApps()); // the first list came without asking Docker
+  if (!guest()) watch(loop);
+  let min = new Date().getMinutes();
+  setInterval(() => { const m = new Date().getMinutes(); if (m !== min) { min = m; drawBar(); drawNow(); drawWidgets('clock'); } }, 1000);
+  touched(); for (const n of ['pointerdown', 'keydown']) addEventListener(n, touched, true);
+  setInterval(() => { if (prefs.idle && !locked() && quiet() > prefs.idle * 60000) lock(); }, 15000);
+}
+/** What only those who look after the server hear about. */
+function watch(loop) {
+  loop(3000, refreshJobs);
   loop(60000, async () => { try { S.alerts = await api('alerts'); drawBar(); drawNow(); drawWidgets('alerts'); } catch { /* next round */ } });
   loop(60000, sites);
   loop(30000, async () => {
     try { S.fleet = await api('fleet'); drawWidgets('fleet'); const m = await api('messages'), old = S.inbox[0]?.t || 0; S.inbox = m.inbox; drawBar(); if (old) m.inbox.filter((x) => x.t > old).slice(0, 3).forEach((x) => toast(`${x.title}${x.level === 'ok' ? `: ${x.text}` : ''}`, { wait: true, bad: x.level === 'error', action: 'Open', run: () => launch(x.open) })); } catch { /* next round */ }
   });
-  let min = new Date().getMinutes();
-  setInterval(() => { const m = new Date().getMinutes(); if (m !== min) { min = m; drawBar(); drawNow(); drawWidgets('clock'); } }, 1000);
-  let seen = Date.now();
-  for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { seen = Date.now(); }, true);
-  setInterval(() => { if (prefs.idle && Date.now() - seen > prefs.idle * 60000 && !open.some((w) => w.ctx.guard?.())) signOut(); }, 15000);
 }

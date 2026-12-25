@@ -1,5 +1,27 @@
 # What changed
 
+## 0.6.0
+
+What a computer's own system has around its desktop: a first start, a door to lock, a restart you can watch, and people.
+
+- **The first start** goes in five short steps: the setup code, your name, picture and password, the place and time, the look, and then the desktop gets ready in front of you. Loading the page again in the middle goes on where you were.
+- **More than one person.** Give somebody a name, a first password and the apps they may open. Everybody has a desktop, a look and settings of their own, and [guests get nowhere else](docs/people.md). Administrators can do what you can, except change you or each other.
+- **A picture for everybody**: one of the drawings, a photo of your own, or the first letter of your name.
+- **Lock** with Ctrl+Alt+L or from the menu, or let it lock by itself in **Settings, You**. The windows stay open behind the door with everything you wrote. Until now PraxelOS signed you out after a while and closed them. When your sign-in ends in the middle of something, for example because of a new password on another device, the door comes down as well and nothing is lost.
+- **Restarting, shutting down and updating** have a screen of their own that says what the server is doing. It ticks a step when it really happened, and your desktop comes back by itself.
+- **Restart or shut down later**, for example at three in the morning, and call it off again.
+- **Settings, Server** changes the name of the machine and its time zone, and says when its clock is wrong.
+- **Windows, menus and messages move** the way they open and close, minimise to the shelf and snap into place. **Settings, Look, Movement** switches that off, and so does the setting of your device.
+- An app that is being installed shows how far it is, in the App Store and on its icon.
+- **All open windows at a glance** with Ctrl+Alt+W, and the desktop with Ctrl+Alt+D. **Settings, Keyboard** lists all shortcuts, and so does the question mark.
+- A **Calculator**.
+- **Activity, History** says who did what, once there is more than one person.
+- Scheduled copies go by the time zone of the server also after it changed.
+- Strangers who guess passwords can no longer keep you out. A browser you have signed in with before has tries of its own.
+- A setting you change right before you close the page is kept. Until now it could get lost.
+
+Updating keeps everything: you stay signed in, and the name you gave in Settings is now the name of your account. If you go back to 0.5.0, your own account works as before, and nobody else gets in.
+
 ## 0.5.0
 
 The first version for everybody.

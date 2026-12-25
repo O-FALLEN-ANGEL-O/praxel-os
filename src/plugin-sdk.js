@@ -31,5 +31,8 @@
     document.documentElement.style.colorScheme = e.data.light ? 'light' : 'dark'; document.documentElement.dataset.theme = e.data.name || '';
     if (e.data.os) document.documentElement.dataset.os = e.data.os; else delete document.documentElement.dataset.os;
   });
+  // Somebody is here: the desktop does not lock itself while you are busy in an add-on.
+  let said = 0; const here = () => { if (Date.now() - said < 5000) return; said = Date.now(); parent.postMessage({ praxel: 'here' }, '*'); };
+  for (const n of ['pointerdown', 'keydown']) addEventListener(n, here, true);
   parent.postMessage({ praxel: 'ready' }, '*');
 })();

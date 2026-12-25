@@ -6,6 +6,7 @@ import { OS, osOf, MENUS, CTLS } from './themes.js';
 import { INKS, OBJECTS, THINGS, onto } from './art.js';
 import { ICONS } from './icons.js';
 import { iconsCard, browse, havePacks, loadSets, sendIcon } from './packs.js';
+import { guest } from './me.js';
 import { scenes, sceneUrl, hourOf } from './wall.js';
 import { zoom } from './zoom.js';
 
@@ -49,7 +50,7 @@ export function iconPicker(v, start) {
   const clean = () => { for (const k of ['thing', 'sign', 'pic', 'pack', 'own']) delete v[k]; };
   const grid = (names, one, pick) => { const g = h('div', { class: 'pick', role: 'group' }, names.map((k) => h('button', { type: 'button', title: k.replace(/-/g, ' '), 'aria-label': k.replace(/-/g, ' '), 'data-k': k, onclick: () => { pick(k); show(); } }, one(k)))); pageFit(g); return g; };
   let at = start || mode(), dull = false; // a coloured icon of a pack takes no ink
-  const tabs = h('div', { class: 'wrapseg' }), seg1 = () => fill(tabs, seg([['', 'Default'], ['thing', 'Drawn'], ['plate', 'Sign'], ['sign', 'Letters'], havePacks() && ['pack', 'Pack'], ['pic', 'Picture']].filter(Boolean), at, (k) => { at = k; dull = false; if (!k) clean(); draw(); }, 'Kind of icon'));
+  const tabs = h('div', { class: 'wrapseg' }), seg1 = () => fill(tabs, seg([['', 'Default'], ['thing', 'Drawn'], ['plate', 'Sign'], ['sign', 'Letters'], havePacks() && ['pack', 'Pack'], !guest() && ['pic', 'Picture']].filter(Boolean), at, (k) => { at = k; dull = false; if (!k) clean(); draw(); }, 'Kind of icon'));
   const draw = () => {
     const inks = at !== 'pic' && h('div', { role: 'group', 'aria-label': 'Ink' }, swatches(Object.entries(INKS).map(([n, [c]]) => [n, c]), v.ink || '', (c) => { v.ink = c; show(); }));
     fill(ink, !dull && inks);
@@ -57,7 +58,7 @@ export function iconPicker(v, start) {
       : at === 'thing' ? grid([...Object.keys(OBJECTS), ...Object.keys(THINGS)], (k) => thing(k), (k) => { clean(); v.thing = k; })
         : at === 'plate' ? grid(Object.keys(ICONS), (k) => icon(k), (k) => { clean(); v.pack = 'plates'; v.icon = k; })
           : at === 'sign' ? field('One to three letters, or an emoji', h('input', { value: v.sign || '', maxlength: 8, autocomplete: 'off', oninput: (e) => { clean(); v.sign = [...new Intl.Segmenter().segment(e.target.value.trim())].slice(0, 3).map((x) => x.segment).join(''); show(); } }))
-            : h('div', { class: 'stack', style: { 'justify-items': 'start' } }, h('p', { class: 'muted' }, 'A square picture works best, and an SVG stays sharp at any size. It is kept on your server and only you can see it.'), btn('Choose a picture', () => pickPicture(([f]) => sendIcon(f).then((own) => { clean(); v.own = own; show(); }, oops), false, 'image/*,.svg,.ico'), { icon: 'upload' })));
+            : h('div', { class: 'stack', style: { 'justify-items': 'start' } }, h('p', { class: 'muted' }, 'A square picture works best, and an SVG stays sharp at any size. It is kept on this server, for everybody who has an account here.'), btn('Choose a picture', () => pickPicture(([f]) => sendIcon(f).then((own) => { clean(); v.own = own; show(); }, oops), false, 'image/*,.svg,.ico'), { icon: 'upload' })));
     show();
   };
   // The list of packs may still be on its way.
@@ -130,11 +131,6 @@ export function wearOS(id, done) {
 }
 /** done runs after a look was chosen. few: small ones, for the panel in the bar. */
 export const osCards = (done, few, first) => h('div', { class: `oses ${few ? 'few' : ''}`, role: 'group', 'aria-label': 'The look of the whole system' }, Object.entries(OS).map(([id, o]) => h('button', { type: 'button', 'data-look': id, title: few ? o.about : null, autofocus: first && (prefs.os || 'praxel') === id, 'aria-pressed': String((prefs.os || 'praxel') === id), onclick: () => wearOS(id, done) }, screen(id, o), h('b', {}, o.name), !few && h('span', { class: 'muted small' }, o.about))));
-/** Shown once, after the server was set up. */
-export function firstLook(then) {
-  const body = h('div', { class: 'stack' }), draw = () => fill(body, h('p', { class: 'muted' }, 'You can change this at any time in Settings, and every part of it on its own.'), osCards(draw, true, true)); draw();
-  dialog({ title: 'How should your server look?', body, wide: true, cancel: false, onclose: then, actions: [{ label: 'Done', main: true, run() {} }] });
-}
 const mini = (k) => h('span', { class: 'mini', 'aria-hidden': 'true' }, MINI[k].map(([l, t, w, x, c]) => h('i', { class: c || '', style: { left: `${l}%`, top: `${t}%`, width: `${w}%`, height: `${x}%` } })));
 export function lookTab(redo) {
   const css = h('textarea', { class: 'mono', rows: 6, spellcheck: false, value: prefs.css, 'aria-label': 'Your own CSS', placeholder: '.now { rotate: -2deg; }' });
@@ -152,10 +148,10 @@ export function lookTab(redo) {
 }
 export function homeTab(redo, { catalogue, gallery }) {
   const name = h('input', { value: prefs.name, maxlength: 30, onchange: () => { prefs.name = name.value.trim() || 'PraxelOS'; save(); } }), hidden = catalogue().filter((a) => prefs.hidden.includes(a.id));
-  return [card('Names', field('What this system is called', name), field('What it should call you', h('input', { value: prefs.owner, maxlength: 30, autocomplete: 'off', onchange: (e) => { prefs.owner = e.target.value.trim(); save(); } }))),
+  return [card('Name', field('What this system is called', name)),
     card(prefs.style === 'taskbar' ? 'Bar' : 'Shelf', h('p', { class: 'muted' }, 'Drag icons onto it, along it or off it. On a phone, press an icon for a moment.'), prefs.style !== 'taskbar' && line('Where', 'On computers and tablets', seg([['left', 'Left'], ['bottom', 'Bottom'], ['right', 'Right']], prefs.dock.pos, (v) => { prefs.dock.pos = v; save(); }, 'Where the shelf is')), line('Size', null, range(prefs.os ? 24 : 36, 76, prefs.dock.size, (v) => { prefs.dock.size = v; }, 2)), prefs.style !== 'taskbar' && line('Hide until needed', null, flip(prefs.dock.hide, (v) => { prefs.dock.hide = v; }))),
     card('Widgets', h('p', { class: 'muted', style: { 'margin-bottom': '10px' } }, 'Right-click a widget, or press it for a moment, to change its face, panel, size, ink and icon.'), btn('Add widgets', gallery, { icon: 'plus' })),
-    card('Websites', h('p', { class: 'muted' }, 'Shortcuts on your home screen. PraxelOS also checks that they are up.'), prefs.links.map((l) => h('div', { class: 'line', style: { '--s': '34px' } }, tile({ ...l, link: l, ...prefs.look[l.id] }), h('div', { class: 'grow' }, h('div', { class: 'cut' }, l.name), h('p', { class: 'cut' }, l.url)), ib('pencil', `Edit ${l.name}`, () => editLink(l)))), h('div', { style: { 'margin-top': '10px' } }, btn('Add a website', () => editLink(), { icon: 'plus' }))),
+    card('Websites', h('p', { class: 'muted' }, `Shortcuts on your home screen.${guest() ? '' : ' PraxelOS also checks that they are up.'}`), prefs.links.map((l) => h('div', { class: 'line', style: { '--s': '34px' } }, tile({ ...l, link: l, ...prefs.look[l.id] }), h('div', { class: 'grow' }, h('div', { class: 'cut' }, l.name), h('p', { class: 'cut' }, l.url)), ib('pencil', `Edit ${l.name}`, () => editLink(l)))), h('div', { style: { 'margin-top': '10px' } }, btn('Add a website', () => editLink(), { icon: 'plus' }))),
     hidden.length > 0 && card('Hidden apps', hidden.map((a) => h('div', { class: 'line', style: { '--s': '34px' } }, tile(a), h('span', { class: 'grow' }, a.name), btn('Show', () => { prefs.hidden = prefs.hidden.filter((x) => x !== a.id); save(); redo(); })))),
     card('Settings file', h('p', { class: 'muted', style: { 'margin-bottom': '10px' } }, 'Everything you customised, in one file you can keep or bring to another server. Your own pictures and icon packs are not in it.'), h('div', { style: { display: 'flex', gap: '8px', 'flex-wrap': 'wrap' } }, btn('Export', () => { const u = URL.createObjectURL(new Blob([JSON.stringify(prefs, null, 2)], { type: 'application/json' })); h('a', { href: u, download: 'praxelos-settings.json' }).click(); setTimeout(() => URL.revokeObjectURL(u), 1000); }, { icon: 'download' }),
       btn('Import', () => { const f = h('input', { type: 'file', accept: '.json', onchange: async () => { try { const v = JSON.parse(await f.files[0].text()), { steps } = prefs; setPrefs(v); prefs.steps = steps; save(); redo(); toast('Settings imported'); /* First steps belong to this server */ } catch { toast('That is not a PraxelOS settings file', { bad: true }); } } }); f.click(); }, { icon: 'upload' }),

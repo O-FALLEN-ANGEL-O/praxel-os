@@ -1,7 +1,11 @@
 // Makes PraxelOS installable, and shows one clear page when the server is away.
 // It keeps that page and its two typefaces, never anything from your server.
 const KEEP = 'away-3', PAGE = '/offline.html', FACES = ['/fonts/barlow-condensed-600.woff2', '/fonts/barlow-500.woff2', '/icon.svg'];
-self.addEventListener('install', (e) => e.waitUntil(caches.open(KEEP).then((c) => c.addAll([PAGE, ...FACES])).then(() => self.skipWaiting())));
+self.addEventListener('install', (e) => {
+  // What the page asks the server goes past this worker. That is quicker, and the last words of a page that closes are not lost on the way.
+  try { e.addRoutes?.([{ condition: { urlPattern: '/api/*' }, source: 'network' }])?.catch(() => {}); } catch { /* an older browser */ }
+  e.waitUntil(caches.open(KEEP).then((c) => c.addAll([PAGE, ...FACES])).then(() => self.skipWaiting()));
+});
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((l) => Promise.all(l.filter((k) => k !== KEEP).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 const away = async () => (await caches.match(PAGE)) || new Response('Your server is not answering. Try again in a moment.', { status: 503 });
 self.addEventListener('fetch', (e) => {

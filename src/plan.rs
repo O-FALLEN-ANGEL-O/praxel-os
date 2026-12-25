@@ -26,13 +26,24 @@ pub struct Plan {
 struct Local {
     hour: u8,
     wday: u8,
-    date: String,
+    date: i64,
 }
-fn local(t: u64) -> Local {
-    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
-    let t = t as _;
-    unsafe { libc::localtime_r(&t, &mut tm) };
-    Local { hour: tm.tm_hour as u8, wday: tm.tm_wday as u8, date: format!("{}-{}", tm.tm_year, tm.tm_yday) }
+/// Seconds this server is ahead of UTC. A program of its own is asked every time: the C library in this one would go on
+/// with the time zone from when PraxelOS started.
+async fn ahead() -> i64 {
+    let o = run(&argv("date", &["+%z"]), 5).await.map(|o| o.out).unwrap_or_default();
+    offset(o.trim())
+}
+/// "+0530" is five and a half hours.
+fn offset(z: &str) -> i64 {
+    let n: i64 = z.parse().unwrap_or(0);
+    (n / 100 * 60 + n % 100) * 60
+}
+fn local(t: u64, ahead: i64) -> Local {
+    let t = t as i64 + ahead;
+    let (date, sec) = (t.div_euclid(86400), t.rem_euclid(86400));
+    // The first of January 1970 was a Thursday.
+    Local { hour: (sec / 3600) as u8, wday: (date + 4).rem_euclid(7) as u8, date }
 }
 /// Once on each chosen day, at or after its hour, so a server that was off catches up later that day.
 fn due(p: &Plan, now: &Local, last: &Local) -> bool {
@@ -137,6 +148,7 @@ async fn run_backup(app: &Shared, kind: &str, target: &str, auto: bool) -> Res<S
                 "deploy",
                 "secret.key",
                 "sessions.json",
+                "people/*/sessions.json",
                 "under-way.json",
                 "cm-*",
                 "*.sock",
@@ -212,12 +224,14 @@ pub async fn keeper(app: Shared) {
         if jobs::recovering() {
             continue;
         }
-        for p in load(&app) {
+        let plans = load(&app);
+        let zone = if plans.is_empty() { 0 } else { ahead().await };
+        for p in plans {
             for old in extra(&copies(&folder(&app, &p.kind, &p.target)), p.keep) {
                 let _ = std::fs::remove_file(old);
             }
             let (t, last) = (now(), p.last.max(ran.get(&p.id).copied().unwrap_or(0)));
-            if due(&p, &local(t), &local(last)) {
+            if due(&p, &local(t, zone), &local(last, zone)) {
                 ran.insert(p.id.clone(), t);
                 let _ = change(&app.dir.join("plans.json"), |all: &mut Vec<Plan>| {
                     all.iter_mut().filter(|x| x.id == p.id).for_each(|x| x.last = t);
@@ -265,7 +279,7 @@ pub async fn add(State(app): State<Shared>, Json(mut p): Json<Plan>) -> Res<Json
     }
     p.id = random_hex(6);
     // The first run is the next time its hour comes round, not this minute.
-    p.last = if local(now()).hour >= p.hour { now() } else { 0 };
+    p.last = if local(now(), ahead().await).hour >= p.hour { now() } else { 0 };
     let what = format!("Backup of {} {}", p.kind, p.target);
     change(&app.dir.join("plans.json"), |all: &mut Vec<Plan>| {
         if all.iter().any(|x| x.kind == p.kind && x.target == p.target) {
@@ -336,17 +350,25 @@ mod tests {
     fn plan(day: Option<u8>) -> Plan {
         Plan { id: "".into(), kind: "app".into(), target: "x".into(), day, hour: 3, keep: 2, last: 0 }
     }
-    fn at(hour: u8, wday: u8, date: &str) -> Local {
-        Local { hour, wday, date: date.into() }
+    fn at(hour: u8, wday: u8, date: i64) -> Local {
+        Local { hour, wday, date }
+    }
+    #[test]
+    fn local_time() {
+        assert_eq!([offset("+0530"), offset("-0330"), offset("+0000"), offset("")], [19800, -12600, 0, 0]);
+        // 24 December 2026, 21:00 UTC, a Thursday, is already Friday in India.
+        let (here, there) = (local(1_798_146_000, 0), local(1_798_146_000, 19800));
+        assert_eq!((here.hour, here.wday, there.hour, there.wday), (21, 4, 2, 5));
+        assert_eq!(there.date, here.date + 1);
     }
     #[test]
     fn runs_once_a_day_and_catches_up() {
         let p = plan(None);
-        assert!(!due(&p, &at(2, 1, "b"), &at(3, 0, "a")));
-        assert!(due(&p, &at(3, 1, "b"), &at(3, 0, "a")));
-        assert!(due(&p, &at(17, 1, "b"), &at(3, 0, "a")));
-        assert!(!due(&p, &at(17, 1, "b"), &at(3, 1, "b")));
-        assert!(!due(&plan(Some(5)), &at(4, 1, "b"), &at(3, 5, "a")));
+        assert!(!due(&p, &at(2, 1, 2), &at(3, 0, 1)));
+        assert!(due(&p, &at(3, 1, 2), &at(3, 0, 1)));
+        assert!(due(&p, &at(17, 1, 2), &at(3, 0, 1)));
+        assert!(!due(&p, &at(17, 1, 2), &at(3, 1, 2)));
+        assert!(!due(&plan(Some(5)), &at(4, 1, 2), &at(3, 5, 1)));
     }
     #[test]
     fn keeps_newest_and_everything_made_by_hand() {

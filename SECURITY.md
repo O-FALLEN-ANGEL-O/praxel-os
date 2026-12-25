@@ -9,6 +9,7 @@ Only the newest version gets fixes. Updating is the same command as installing.
 ## What counts
 
 - Getting in without the password, or past the second step
+- A guest who gets further than the apps chosen for them and their own settings, or an administrator who changes the owner without the terminal
 - Another website, an app from the store or an add-on that makes PraxelOS do something
 - A file, an icon pack or a name that runs as code
 - Reading stored passwords or keys without being signed in
@@ -16,6 +17,6 @@ Only the newest version gets fixes. Updating is the same command as installing.
 
 ## What does not
 
-Whoever is signed in controls the server. That is what PraxelOS is for, so an owner who breaks their own server is not a weakness. The same goes for someone who is already root there.
+The owner and the administrators control the server. That is what PraxelOS is for, so an owner who breaks their own server is not a weakness. The same goes for someone who is already root there, and for what an administrator does in the terminal.
 
 What was tried, and what held, is in the [launch checklist](docs/LAUNCH_CHECKLIST.md). `bash tests/server.sh attack` repeats it on a throwaway server. [How to start one](CONTRIBUTING.md#test-it).

@@ -10,7 +10,7 @@ const forget = (rpId, credentialId) => window.PublicKeyCredential.signalUnknownC
 export async function addPasskey(current, name) {
   const o = await api('passkeys', { body: { current } });
   const c = await navigator.credentials.create({ publicKey: {
-    challenge: dec(o.challenge), rp: { id: o.site, name: 'PraxelOS' }, user: { id: new TextEncoder().encode(o.user), name: `owner@${o.server}`, displayName: `PraxelOS on ${o.server}` },
+    challenge: dec(o.challenge), rp: { id: o.site, name: 'PraxelOS' }, user: { id: new TextEncoder().encode(o.user), name: `${o.name || 'owner'}@${o.server}`, displayName: `${o.name || 'PraxelOS'} on ${o.server}` },
     pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], // the two the server can check
     excludeCredentials: o.have.map((id) => ({ type: 'public-key', id: dec(id) })),
     authenticatorSelection: { residentKey: 'required', requireResidentKey: true, userVerification: 'required' },

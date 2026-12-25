@@ -1,5 +1,5 @@
-//! Services, logs, software updates, firewall, scheduled tasks and power.
-use crate::{jobs, metrics, util::*, Shared};
+//! Services, logs, software updates, firewall and scheduled tasks.
+use crate::{jobs, metrics, people::Me, util::*, Shared};
 use axum::{
     extract::{Query, State},
     Json,
@@ -35,9 +35,9 @@ async fn oracle() -> Option<Value> {
                  "ocpus": v["shapeConfig"]["ocpus"], "memory_gb": v["shapeConfig"]["memoryInGBs"] }))
 }
 /// What the First steps window ticks off. It asks every few seconds, so this only looks into small files.
-pub async fn steps(State(app): State<Shared>) -> Json<Value> {
+pub async fn steps(State(app): State<Shared>, who: Me) -> Json<Value> {
     // A passkey is a second way in, not a second lock: the password alone still opens the door.
-    let code = app.auth.lock().two_step();
+    let code = app.auth.lock().person(&who.id).is_ok_and(|p| p.totp.is_some());
     Json(json!({
         "lock": code, "copies": crate::plan::any(&app),
         "app": crate::store::any(&app), "key": crate::vault::key_file(&app.dir).ok().flatten(),
@@ -62,7 +62,11 @@ async fn facts(app: &Shared) -> Value {
         "installer": option_env!("PRAXEL_INSTALLER"),
     })
 }
-pub async fn info(State(app): State<Shared>) -> Json<Value> {
+pub async fn info(State(app): State<Shared>, who: Me) -> Json<Value> {
+    if who.guest() || who.fresh {
+        return Json(json!({ "hostname": host_name(), "version": env!("CARGO_PKG_VERSION"),
+                            "installer": option_env!("PRAXEL_INSTALLER") }));
+    }
     // Tailscale adds an address and Docker may start later, so these two are asked every time.
     let (ips, docker) =
         (argv("hostname", &["-I"]), crate::docker::cmd(&["version", "--format", "{{.Server.Version}}"]));
@@ -75,6 +79,7 @@ pub async fn info(State(app): State<Shared>) -> Json<Value> {
             v
         }
     };
+    v["hostname"] = json!(host_name()); // it can be changed under Settings, Server
     v["ips"] = json!(ips.map(|o| o.out).unwrap_or_default().split_whitespace().collect::<Vec<_>>());
     v["docker"] = json!(docker.ok().filter(|o| o.ok).map(|o| o.out.trim().to_string()));
     Json(v)
@@ -242,19 +247,6 @@ pub async fn update_act(State(app): State<Shared>, Json(b): Json<Do>) -> Res<Jso
         _ => return Err(bad("Unknown action")),
     };
     Ok(Json(json!({ "job": jobs::start(&app, title, Some("system-updates"), steps, |_, _| {})? })))
-}
-pub async fn power(State(app): State<Shared>, Json(b): Json<Do>) -> Res<Json<Value>> {
-    let arg = match b.action.as_str() {
-        "reboot" => "reboot",
-        "shutdown" => "poweroff",
-        _ => return Err(bad("Unknown action")),
-    };
-    if let Some(what) = jobs::busy(&app) {
-        return Err(conflict(&format!("Still busy: {what}. Wait until it is finished. Activity shows how far it is")));
-    }
-    app.audit("power", arg);
-    run_ok(&privileged("systemctl", &[arg]), 20).await?;
-    Ok(Json(json!({ "ok": true })))
 }
 
 // ---- Network ----

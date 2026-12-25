@@ -56,8 +56,12 @@ fn image(id: &str, tag: &str) -> String {
     format!("praxel-p-{id}:{tag}")
 }
 pub async fn list(State(app): State<Shared>) -> Json<Value> {
-    let up = docker::containers().await.unwrap_or_default();
-    let state = |name: String| up.iter().find(|c| c["Names"] == name).map(|c| c["State"].clone());
+    let up = docker::containers().await;
+    // When Docker does not answer in time, nobody may read that everything stands still.
+    let state = |name: String| match &up {
+        Ok(l) => l.iter().find(|c| c["Names"] == name).map(|c| c["State"].clone()),
+        Err(_) => Some(json!("unknown")),
+    };
     Json(
         load(&app)
             .iter()

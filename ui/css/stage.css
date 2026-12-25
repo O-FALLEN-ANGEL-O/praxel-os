@@ -1,0 +1,200 @@
+/* The big moments: first start, signing in, the lock, restarting and shutting down (js/stage.js, js/door.js, js/welcome.js).
+   1 the shutter, 2 what is on the door, 3 the first start, 4 the scene, 5 the other looks.
+   The door and the scene fill the screen and are containers: their rules go by the room there is, also with larger text or the keyboard of a phone. */
+
+/* ---- 1. A roller shutter with the wallpaper painted on it ---- */
+.door,.stage{position:fixed;inset:0;overflow:clip;color:var(--text);transition:translate 560ms cubic-bezier(.25,.75,.3,1)}
+.door{z-index:9500;container:door/size}.stage{z-index:9700;container:stage/size;outline:0}
+.shutter,.mural,.slats{position:absolute;inset:0;overflow:hidden}.shutter,.porch,.set{isolation:isolate}
+.mural{background:var(--wall-ink,#23424E)}.mural img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mural::after{content:"";position:absolute;inset:0;background:rgb(13 18 20/var(--dim,0))}
+.slats,[data-scene]:not([data-os]) #wall::before{background:repeating-linear-gradient(rgb(10 14 16/.62) 0 1.5px,rgb(251 246 234/.13) 1.5px 3px,transparent 3px 27px,rgb(10 14 16/.2) 27px 34px)}
+[data-scene] #wall::before{content:"";position:absolute;inset:0;z-index:1}
+.rail{position:absolute;inset:auto 0 0;height:calc(20px + var(--sab));background:var(--paint);border-top:1.5px solid var(--edge);box-shadow:inset 0 3px 0 var(--paint-3)}
+.rail::before{content:"";position:absolute;left:50%;top:5px;width:92px;height:8px;margin-left:-46px;border-radius:3px;background:var(--paint-2);border:1.5px solid var(--edge)}
+@starting-style{:is(.door.down,.stage:not(.once)){translate:0 -100%}}
+:is(.door,.stage).out{translate:0 -100%;transition:translate 480ms cubic-bezier(.55,0,.75,.35);pointer-events:none}
+.stage.soft .set{transition:opacity 200ms}@starting-style{.stage.soft .set{opacity:0}}
+/* What is below the closed door */
+[data-covered] [data-under],#toasts[data-under]{visibility:hidden!important}
+[data-under]{user-select:none;-webkit-user-select:none}
+[data-motion=off] :is(.door,.stage,.set),[data-motion=off] :is(.door,.stage) *{transition:none!important;animation:none!important}
+@media (prefers-reduced-motion:reduce){:is(.door,.stage),:is(.door,.stage) *{transition:none!important;animation:none!important}}
+[data-theme=contrast] :is(.mural,.slats){display:none}[data-theme=contrast] .shutter{background:#000}
+
+/* ---- 2. The door: the time, and a board with a name on its tab ---- */
+.porch{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;justify-items:start;gap:clamp(6px,2.4cqh,30px);padding:clamp(20px,8cqh,110px) clamp(20px,7cqw,120px) calc(34px + var(--sab))}
+.door .now{position:relative;display:block}.door .now time{font-size:clamp(96px,min(15cqw,24cqh),210px)}.door .now .day{font-size:clamp(22px,2cqw,31px)}
+.board{position:relative;width:min(390px,100%);margin-top:32px;padding:16px 18px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;background:var(--surface-1);border:3px solid var(--paint);outline:1px solid var(--edge);border-radius:0 7px 7px 7px}
+.board::before{content:attr(data-name);position:absolute;left:-4px;bottom:100%;margin-bottom:1px;background:var(--paint);color:var(--on-paint);border:1px solid var(--edge);border-width:1px 1px 0;border-radius:7px 7px 0 0;font:600 18px/1 var(--plate);padding:7px 18px 6px 14px;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board::after{content:"";position:absolute;z-index:-1;inset:8px -11px -11px 10px;background:var(--hatch)}
+.board :is(.btn,input:not([type=radio],[type=file])){min-height:46px;font-size:17px}.board .btn{font-size:16px}
+.board .field{margin:0}.board .field>label,.cap1{font-weight:600}.board .field small{font-size:13.5px}
+.peek{position:relative}.peek input{padding-right:50px}.peek .ib{position:absolute;right:1px;top:1px;width:46px;height:44px}.peek .ib:focus-visible{outline-offset:-3px}
+.board .bad1{color:var(--danger);font-weight:600}.bad1:not(:empty)+.good1{display:none}:is(.bad1,.caps):empty{display:none}.board .caps{color:var(--warning);font-weight:600}
+.board [aria-invalid=true]{border-color:var(--danger);box-shadow:inset 4px 0 0 var(--danger)}
+.board .err{color:var(--danger);font-weight:600;font-size:14.5px;text-wrap:pretty}.board .err:empty{display:none}.board .err.why{color:var(--text)}
+.board .go{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.board [aria-busy=true]{opacity:.6}
+.board .more{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 18px;margin:-4px 0 -6px}
+.soft{font-weight:600;color:var(--muted);text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px;min-height:34px;font-size:14.5px}.soft:hover{color:var(--text)}
+@media (pointer:coarse){.soft{min-height:44px}.board .more{margin-block:-6px -10px}.seek2 li{height:46px!important}}
+/* The people this device knows */
+.board .face{--c:var(--surface-3);--on-c:var(--text);width:54px;height:54px;font-size:30px;overflow:hidden}.face :is(img,svg:not(.i)){display:block;width:100%;height:100%;object-fit:cover}
+.folk:empty{display:none}.who{display:flex;align-items:center;gap:14px;font:600 26px/1.1 var(--plate);min-width:0}.who b{display:block;padding-block:2px}.who small{display:block;font:500 14px/1.3 var(--font);color:var(--muted)}
+.folk fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px 2px}
+.one{position:relative;display:grid;justify-items:center;align-content:start;gap:4px;padding:5px 0 3px;border-radius:var(--r-item);cursor:pointer;min-width:0;font-size:13.5px;line-height:1.2;border:2px solid transparent}
+.one input{position:absolute;opacity:0;inset:0;margin:0;pointer-events:none}.by{max-width:calc(100% + 4px);text-align:center}.by .cut{display:block}.one:hover{background:var(--fill)}
+.one:has(:checked){border-color:var(--text);background:var(--fill-2);font-weight:600}.one:has(:focus-visible){outline:2px solid var(--focus);outline-offset:1px}
+/* After two quiet minutes: only the time, somewhere else every minute */
+.shutter::after{content:"";position:absolute;inset:0;background:#05080A;opacity:0;transition:opacity 700ms}.door.rest .shutter::after{opacity:.93}
+.door.rest{cursor:none}.door.rest .board{opacity:0;pointer-events:none}.door.rest .now{--on-wall:#C9C3B4;width:max-content}
+
+/* ---- Where there is less room ---- */
+@container door (min-width:760px) and (max-height:860px){.porch:has(.one:nth-child(7)){grid-template-columns:minmax(0,1fr) minmax(320px,410px);align-content:center;align-items:center;column-gap:36px;padding-block:20px calc(30px + var(--sab))}}
+@container door (min-width:760px) and (max-height:740px){.porch{grid-template-columns:minmax(0,1fr) minmax(320px,410px);align-content:center;align-items:center;column-gap:36px;padding-block:20px calc(30px + var(--sab))}.door .now time{font-size:clamp(96px,15cqw,190px)}.board{width:100%;margin-top:30px}}
+@container door (max-width:759px){
+  .porch{align-content:space-between;padding:clamp(18px,7cqh,80px) 14px calc(34px + var(--sab))}.board{width:100%;max-width:440px}.door .now time{font-size:clamp(88px,30cqw,150px)}
+}
+@container door (max-width:539px){.folk fieldset{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}.one{font-size:13px}}
+@container door (max-width:759px) and (max-height:700px){.porch{padding-top:20px}.door .now time{font-size:80px}.many .face{width:44px;height:44px;font-size:24px}.many.board{gap:9px;padding-block:12px}}
+@container door (max-width:539px) and (max-height:640px){.porch:has(.many)>.now{display:none}}
+@container door (max-width:539px) and (max-height:600px){.door .now time{font-size:64px}}
+/* A phone held sideways: beside each other */
+@container door (min-width:540px) and (max-height:500px){
+  .porch{grid-template-columns:minmax(0,1fr) clamp(290px,46cqw,390px);align-content:center;align-items:center;column-gap:20px;padding:6px 16px calc(24px + var(--sab))}.folk fieldset{grid-template-columns:repeat(auto-fill,minmax(58px,1fr))}.one{font-size:13px}.many .one .face{width:40px;height:40px;font-size:22px}.door .now time{font-size:min(96px,15cqw)}.board{width:100%;margin-top:26px;padding:10px 14px;gap:8px}
+  .who{font-size:22px}.who .face{width:44px;height:44px;font-size:24px}.board .go{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}.board .go .btn{padding-inline:8px}.board .go .i{display:none}.board .more{margin-block:-6px}
+  .porch:has(.many){grid-template-columns:minmax(0,1fr)}.porch:has(.many)>.now{display:none}.board.many{max-width:660px;justify-self:center;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:20px;align-items:start}.many>.folk{grid-column:1;grid-row:1/9}.many>:not(.folk){grid-column:2}
+}
+@container door (min-width:540px) and (max-height:345px){.board .field>small:not(.bad1,.good1,.caps),.face2 .cap1{display:none}.board{margin-top:20px}}
+/* A low phone held upright, or its keyboard is open: the form is what counts */
+@container door (max-width:539px) and (max-height:560px){.door .now{display:none}.porch{align-content:center;padding-top:8px}}
+@container door (max-width:539px) and (max-height:400px){.porch{align-content:end;padding:4px 10px 24px}.board{gap:7px;padding-block:9px;margin-top:28px}.board .more{display:none}.who{font-size:20px}.who .face{width:36px;height:36px;font-size:20px}.many .one:not(:has(:checked)){display:none}.many fieldset{display:block}.many .one{display:flex;align-items:center;gap:10px;background:none;border-color:transparent;padding:0}.many .one .face{width:36px;height:36px;font-size:20px}.board>.field>small:not(.bad1){display:none}}
+
+/* ---- 3. The first start: one sheet after another on the same door ---- */
+.door.first .porch{align-content:center;justify-items:center;grid-template-columns:minmax(0,1fr);padding:14px 14px calc(32px + var(--sab))}
+.sheet1{width:min(560px,100%);max-width:none;padding:20px 26px;gap:14px;min-height:min(560px,100cqh - 84px);grid-template-rows:auto minmax(0,1fr) auto}
+.head1 h1{font-size:32px;outline:0}.at1{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--muted);font-size:14.5px;margin-bottom:6px}.lead2{color:var(--muted);margin-top:5px;font-size:15.5px;text-wrap:pretty}
+.marks{display:inline-flex;gap:4px}.marks i{width:12px;height:12px;border:1.5px solid var(--line);border-radius:2px}.marks .was{background:var(--text);border-color:var(--text)}.marks .is{border-color:var(--text);background:linear-gradient(135deg,var(--text) 50%,transparent 50%)}
+.foot2{display:flex;justify-content:space-between;gap:12px;align-items:center}.foot2 .btn{min-width:104px}.foot2 .primary{margin-left:auto}
+.body1{display:grid;gap:14px;align-content:start;min-height:0;grid-template-columns:minmax(0,1fr)}.body1.fwd{animation:sheet-f 220ms var(--ease)}.body1.bwd{animation:sheet-b 220ms var(--ease)}
+@keyframes sheet-f{from{translate:26px 0;opacity:0}}@keyframes sheet-b{from{translate:-26px 0;opacity:0}}
+.sheet1 .cmd1{margin-top:7px}.sheet1 .cmd1 .ib{width:44px;height:44px}.good1{display:flex;align-items:center;gap:8px;min-height:1.4em}.good1 .marks{flex:none}
+.okay1{display:flex;align-items:center;gap:8px;color:var(--success);font-weight:600}
+/* The picture */
+.face2{display:flex;gap:14px;align-items:center;min-width:0}.big1 .face{width:84px;height:84px;font-size:48px}.reel{flex:1;min-width:0;display:grid;gap:4px}.reel .cap1{margin-left:35px}.turn1{display:flex;align-items:center;gap:2px;margin-left:-3px}.turn1 .ib{width:32px;height:48px}
+.row1{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px;height:48px;overflow:clip;overflow-clip-margin:5px}.row1 button{width:48px;height:48px;border-radius:var(--r-item);display:grid;place-items:center;border:2px solid transparent}.row1 button:hover{background:var(--fill-2)}.row1 button[aria-pressed=true]{border-color:var(--text);background:var(--fill-2)}.row1 .face{width:40px;height:40px;font-size:23px}
+/* The time there */
+.dial1 time{font:600 72px/.86 var(--plate);font-variant-numeric:tabular-nums;letter-spacing:-.01em;display:block}.dial1 small{font-size:.42em;color:var(--muted);letter-spacing:0;margin-left:.06em}.dial1 p{color:var(--muted);margin-top:6px}
+.seek2{display:grid;grid-template-rows:auto minmax(0,1fr);gap:4px;min-height:0}.seek2 ul{list-style:none;margin:0;padding:0;overflow:hidden;min-height:0}.seek2 li{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:10px;align-items:center;height:40px;padding:0 10px;border-bottom:1px solid var(--border);cursor:pointer;font-size:15.5px}
+.seek2 li .muted{font-size:13.5px}.seek2 li:hover{background:var(--fill)}.seek2 li.on{background:var(--fill-2)}.seek2 li[aria-selected=true]{background:var(--paint);color:var(--on-paint)}.seek2 li[aria-selected=true] .muted{color:inherit}.seek2 li.on{outline:2px solid var(--focus);outline-offset:-2px}.seek2 .none1{display:block;padding-top:12px;color:var(--muted);cursor:default}
+.how2{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}.how2 .seg button{min-height:42px}@media (pointer:coarse){.how2 .seg button{min-height:44px}}
+.looks1 .oses.few{gap:10px 9px}
+/* The list of places takes what is left. In less room the sheet says less */
+.sheet1[data-step=place] .body1{grid-template-rows:auto auto minmax(96px,1fr)}
+@container door (min-width:540px) and (min-height:501px){.sheet1[data-step=place] .body1{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(96px,1fr)}.sheet1[data-step=place] .body1>:nth-child(3){grid-column:1/-1}.sheet1[data-step=place] .how2{display:grid;gap:7px;align-content:end}}
+@container door (max-width:539px){.sheet1{padding:14px 16px;gap:12px;min-height:min(580px,100cqh - 80px)}.head1 h1{font-size:28px}.big1 .face{width:72px;height:72px;font-size:42px}.face2{gap:10px}.foot2 .btn{min-width:92px}.dial1 time{font-size:62px}.seek2 li{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px;padding:0 8px}}
+@container door (max-width:539px) and (max-height:640px){.lead2{display:none}.at1{margin-bottom:3px}.sheet1[data-step=place] .cap1{display:none}.dial1 time{font-size:52px}.dial1 p{margin-top:3px;font-size:14px}.body1{gap:11px}}
+/* A small phone with the bars of its browser: the list of places instead of the large clock, and the looks in two rows */
+@container door (max-width:539px) and (max-height:530px){.sheet1{padding:11px 14px 12px;gap:9px}.head1{display:flex;flex-direction:row-reverse;align-items:baseline;justify-content:space-between;gap:10px}.door .sheet1 .head1 h1{font-size:24px}.at1{margin:0;white-space:nowrap}.at1 .marks{display:none}.body1{gap:9px}.sheet1[data-step=code] .body1 .grp>p{font-size:14px;line-height:1.35}.sheet1 .field>small:not(.bad1,.good1,.caps){display:none}.sheet1[data-step=place] .dial1{display:none}.sheet1[data-step=place] .body1{grid-template-rows:auto minmax(118px,1fr)}.looks1 .oses.few{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 6px}.looks1 .oses.few b{font-size:11.5px}}
+@container door (min-width:540px) and (max-height:500px){
+  .door.first .porch{padding:6px 16px calc(24px + var(--sab))}.sheet1{margin-top:0;border-radius:7px;width:min(720px,100%);min-height:min(330px,100cqh - 34px);padding:12px 16px;gap:10px 22px;grid-template-columns:minmax(158px,.42fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.sheet1::before{display:none}
+  .sheet1>.head1{grid-area:1/1}.sheet1>.foot2{grid-area:2/1}.sheet1>.body1{grid-area:1/2/3/3;align-content:center}.sheet1>.err{grid-area:3/1/4/3}.foot2{gap:8px;flex-wrap:wrap}.foot2 .btn{min-width:0;flex:1 0 auto;padding-inline:10px}.head1 h1{font-size:26px}.lead2{font-size:14.5px}.body1{gap:10px}
+  .sheet1[data-step=place] .body1{grid-template-columns:minmax(150px,.7fr) minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:16px}.sheet1[data-step=place] .seek2{grid-area:1/2/3/3;height:min(250px,100cqh - 70px)}.dial1 time{font-size:50px}.dial1 p{font-size:14px}.how2{align-content:start}.big1 .face{width:62px;height:62px;font-size:36px}
+}
+@container door (max-width:539px) and (max-height:430px){.door.first .porch{align-content:end;padding:2px 8px 22px}.sheet1{min-height:0;padding:9px 13px 10px;gap:8px;margin-top:26px}.head1{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-direction:row-reverse}.head1 h1{font-size:21px}.at1{margin:0}.at1 .marks{display:none}.body1>.grp:not(.on){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.sheet1[data-step=place] .body1{grid-template-rows:minmax(clamp(96px,100cqh - 200px,168px),1fr)}}
+@container door (min-width:540px) and (max-width:720px) and (max-height:500px){.seek2 li{grid-template-columns:minmax(0,1fr) auto}.seek2 li .muted,.sheet1[data-step=place] .cap1{display:none}}
+@container door (max-width:371px){.big1{display:none}.reel .cap1{margin-left:0}.how2 .seg button{padding-inline:9px}}
+@container door (min-width:540px) and (min-height:640px){.row1{height:102px}}@container door (max-width:539px) and (min-height:760px){.row1{height:102px}}
+/* The first scene: the sign is printed on the shutter in three passes */
+.poster{display:grid;justify-items:center;gap:22px;text-align:center;max-width:560px}
+.print{position:relative;width:300px;height:240px;background:#FBF6EA;border:1.5px solid #1D2529;outline:7px solid #FBF6EA;border-radius:2px;overflow:hidden}
+.print>*{position:absolute}.print>i:not(.squeegee,.word){left:50%;top:10px;width:176px;height:176px;margin-left:-84px}.print svg{display:block;width:100%;height:100%;overflow:visible}
+.print .paint{fill:#2C5648}.print .line{fill:none;stroke:#1D2529;stroke-width:1.8;stroke-linejoin:round;translate:-1.6px -1.2px}.print .hatch{stroke:#1D2529;stroke-width:1.1;fill:none}.print .knob{fill:#E3A136;stroke:#1D2529;stroke-width:1.8;translate:-1.600px -1.200px}
+.word{left:0;right:0;bottom:9px;font:600 44px/1 var(--plate);color:#1D2529;letter-spacing:.01em;text-align:center}
+.squeegee{left:0;top:-4px;bottom:-4px;width:26px;background:linear-gradient(90deg,#E3A136 0 9px,#1D2529 9px 11px,#7A5A3A 11px);border:1.5px solid #1D2529;translate:-40px 0;opacity:0}
+.hello:not(.printed) .squeegee{animation:pull 1900ms 150ms both}.hello:not(.printed) .p1{animation:ink-r 520ms 190ms linear both}.hello:not(.printed) :is(.p2,.word){animation:ink-l 520ms 830ms linear both}.hello:not(.printed) .p3{animation:ink-r 480ms 1470ms linear both}
+@container door (max-height:560px){.poster{gap:12px;grid-template-columns:auto;max-width:640px}.print{width:220px;height:176px}.print>i:not(.squeegee,.word){width:128px;height:128px;margin-left:-60px}.word{font-size:32px;bottom:6px}}@container door (min-width:540px) and (max-height:500px){.poster{grid-template-columns:auto minmax(0,1fr);align-items:center;text-align:left;gap:24px}.poster .hi{justify-items:start}}
+.hi{display:grid;gap:10px;justify-items:center;background:var(--surface-1);border:3px solid var(--paint);outline:1px solid var(--edge);border-radius:7px;padding:16px 24px 18px;transition:opacity 220ms}.hi h1{font-size:30px}.hi .btn{min-height:46px;min-width:150px;font-size:16px;margin-top:4px}.hello:not(.printed) .hi{opacity:0;visibility:hidden}
+@keyframes ink-r{from{clip-path:inset(-9px 100% -9px -9px)}to{clip-path:inset(-9px)}}@keyframes ink-l{from{clip-path:inset(-9px -9px -9px 100%)}to{clip-path:inset(-9px)}}
+@keyframes pull{0%{translate:-30px 0;opacity:1}30%{translate:304px 0;opacity:1}34%{translate:304px 0}62%{translate:-30px 0;opacity:1}68%{translate:-30px 0}95%{translate:304px 0;opacity:1}100%{translate:304px 0;opacity:0}}
+
+/* ---- 4. The scene: a sign on its cord, and a work order ---- */
+.set{position:absolute;inset:0;display:grid;align-content:center;justify-content:center;justify-items:center;grid-template-columns:minmax(0,440px);gap:clamp(16px,4cqh,34px);padding:0 16px calc(30px + var(--sab))}
+.hang{position:relative;width:min(330px,82cqw);transform-origin:50% 5px;rotate:0deg}.cord{display:block;height:46px;margin-bottom:-12px}.cord svg{display:block;width:100%;height:100%;overflow:visible;fill:none;stroke:#D6C7A1;stroke-width:2.4}.cord path{vector-effect:non-scaling-stroke}.cord .o{stroke:#141C1F;stroke-width:5.6}
+.hang::before{content:"";position:absolute;left:50%;top:-3px;width:15px;height:15px;margin-left:-7.5px;border-radius:50%;background:#C3CFCB;border:2px solid var(--edge);z-index:1}
+.enamel{position:relative;display:grid;place-items:center;min-height:138px;padding:22px 26px 24px;border-radius:13px;background:var(--paint);color:var(--on-paint);border:2px solid var(--edge);text-align:center}
+.enamel::before{content:"";position:absolute;inset:6px;border:2.5px solid var(--on-paint);border-radius:8px}.enamel::after{content:"";position:absolute;z-index:-1;inset:10px -10px -10px 10px;background:var(--hatch);border-radius:13px}
+.enamel b{font:600 clamp(38px,12cqw,54px)/.94 var(--plate);text-wrap:balance}
+.stage:not(.once) .hang{animation:swing 1500ms 430ms ease-in-out}.hang.swing{animation:swing 1500ms ease-in-out!important}
+@keyframes swing{0%{rotate:0deg}14%{rotate:-4.6deg}34%{rotate:3.200deg}54%{rotate:-1.900deg}74%{rotate:.9deg}90%{rotate:-.3deg}100%{rotate:0deg}}
+.order{position:relative;width:100%;background:var(--surface-1);border:1.5px solid var(--edge);border-radius:2px;padding:16px 20px 16px}.order::after{content:"";position:absolute;z-index:-1;inset:9px -9px -9px 9px;background:var(--hatch)}
+/* The perforated upper edge of a sheet from a pad */
+.order::before{content:"";position:absolute;inset:-1.5px 8px auto;height:0;border-top:3px dashed var(--surface-1)}
+.name2,.sign2{display:none}.order h1{font-size:28px}.order>p{color:var(--muted);margin-top:10px;font-size:15.5px}
+.jobs{list-style:none;margin:10px 0 0;padding:0;border-top:2px solid var(--text)}.jobs li{display:grid;grid-template-columns:32px 20px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:42px;border-bottom:1px solid var(--border);font-size:16px}
+.jobs [class=what]{padding-block:3px;text-wrap:balance}.jobs li[data-state=wait]{color:var(--muted)}.jobs li[data-state=now]{font-weight:600}.took{color:var(--muted);font-weight:500;font-size:14px}
+.box{position:relative;width:18px;height:18px;border:2px solid var(--text)}li[data-state=wait] .box{border-color:var(--line)}
+.pen svg{position:absolute;left:-1px;top:-8px;width:26px;height:26px;fill:none;stroke:var(--accent-text);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;overflow:visible;animation:ink-r 200ms linear}li[data-state=fail] .pen svg{stroke:var(--danger);left:-5px;top:-5px;width:24px;height:24px}
+.point{display:block;width:32px;height:19px;visibility:hidden}.point svg{display:block;width:100%;height:100%;fill:var(--surface-1);stroke:var(--text);stroke-width:1.5;stroke-linejoin:round}.point .c{fill:var(--paint)}
+li[data-state=now] .point{visibility:visible;animation:nudge 700ms ease-in-out infinite alternate}@keyframes nudge{from{translate:-4px 0}}
+.acts2{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.acts2 .btn{min-height:44px}
+.stage.bare .order{width:auto;max-width:100%;padding:8px 18px 9px;text-align:center}.stage.bare:not(.off) .order h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.stage.bare .order>p{margin:0}.stage.bare .order:not(:has(p:not(:empty))){visibility:hidden}
+/* The server is off: the lights go out, and only the sign and a few words stay */
+.stage .shutter::after{background:#07090A}.stage.off .shutter::after{opacity:.88}.stage.off .jobs{display:none}.stage.off .order{background:#12181B;color:#EFE8DA;border-color:#37434A}.stage.off .order>p{color:#ABB3AD}.stage.off :is(.order,.enamel)::after,.stage.off .order::before{display:none}.stage.off .cord svg{stroke:#8C8468}
+@container stage (min-width:800px){.set{grid-template-columns:auto minmax(360px,440px);align-items:center;gap:clamp(40px,6cqw,96px)}.hang{width:clamp(300px,28cqw,420px)}.enamel{min-height:190px}.enamel b{font-size:clamp(50px,5.4cqw,76px)}.cord{height:64px}.stage.bare .set{grid-template-columns:auto}}
+@container stage (min-width:540px) and (max-width:799px) and (max-height:500px){.set{grid-template-columns:200px minmax(0,360px);align-items:center;gap:22px}.hang{width:100%}.enamel{min-height:104px;padding:16px 16px 18px}.enamel b{font-size:36px}.jobs li{min-height:36px}.order h1{font-size:24px}.order{padding:12px 16px}}
+@container stage (min-width:800px) and (max-height:500px){.enamel{min-height:130px}.enamel b{font-size:46px}.jobs li{min-height:36px}.order{padding:12px 18px}.hang{width:280px}}
+@container stage (min-width:540px) and (max-width:639px) and (max-height:500px){.set{grid-template-columns:172px minmax(0,360px)}.acts2 .btn{padding-inline:12px}}
+/* With a question to answer, only the step that hangs stays */
+@container stage (max-height:460px){.order:has(.acts2:not([hidden])) .jobs li:not([data-state=now],[data-state=fail]){display:none}}
+@container stage (max-width:539px) and (max-height:530px){.set:has(.acts2:not([hidden]))>.hang{display:none}}
+@container stage (max-width:539px) and (max-height:620px){.enamel{min-height:92px;padding:16px 20px 18px}.enamel b{font-size:36px}.cord{height:34px}.hang{width:250px}.jobs li{min-height:36px}.order{padding:12px 16px}.order h1{font-size:25px}}
+
+/* ---- 5. The other looks: a quiet screen each, with their own type, corners and colours ---- */
+[data-os] :is(.slats,.rail,.hang){display:none}
+[data-os] .shutter::before{content:"";position:absolute;inset:0;z-index:1;background:rgb(8 10 14/.26)}[data-os] .shutter::after{z-index:2}[data-os]:not([data-os=xp]):is([data-wall=light],[data-sky=light],[data-theme=paper]) .door .shutter::before{background:rgb(8 10 14/.44)}
+:is([data-os=mac],[data-os=ubuntu],[data-os=gnome],[data-os=kde],[data-os=mint]) :is(.door,.stage){transition:opacity 240ms ease-out}
+@starting-style{:is([data-os=mac],[data-os=ubuntu],[data-os=gnome],[data-os=kde],[data-os=mint]) :is(.door.down,.stage:not(.once)){translate:none;opacity:0}}
+:is([data-os=mac],[data-os=ubuntu],[data-os=gnome],[data-os=kde],[data-os=mint]) :is(.door,.stage).out{translate:none;opacity:0;transition:opacity 260ms ease-in}
+:is([data-os=xp],[data-os=w95]) :is(.door,.stage){transition:none}:is([data-os=xp],[data-os=w95]) :is(.door,.stage).out{visibility:hidden}
+@starting-style{:is([data-os=xp],[data-os=w95]) :is(.door.down,.stage){translate:none}}
+/* The door */
+[data-os] .porch{justify-items:center}[data-os] .door .now{text-align:center;--on-wall:#FFF;--off-wall:#101214}[data-os] .door .now time{font-size:clamp(84px,11cqw,150px);margin:0 0 .1em}[data-os] .door .now .day{font-size:clamp(24px,2cqw,31px)}
+[data-os] .board{margin-top:0;border:0;outline:0;border-radius:calc(var(--r-win) + 6px);background:var(--pop);box-shadow:var(--shade-win);backdrop-filter:var(--glass);padding:20px 22px 18px}[data-os] .board::after{display:none}
+[data-os] .board::before{position:static;margin:0;background:none;border:0;color:inherit;padding:0;border-radius:0;font-size:24px;max-width:100%}[data-os] .board:has(.who,fieldset)::before{display:none}
+[data-os] .who{display:grid;justify-items:center;gap:8px;text-align:center}[data-os] .who .cut{max-width:100%}[data-os] .who .face{width:86px;height:86px;font-size:44px}[data-os] .one:has(:checked){border-color:transparent;background:var(--menu-on,var(--fill-2))}
+[data-os] .board .more{justify-content:center}[data-os] .soft{text-decoration-thickness:1px}
+[data-os] .head1 h1{font-size:28px}[data-os] .marks i{border-radius:50%;width:9px;height:9px}[data-os] .sheet1::before{font-size:15px;color:var(--muted);margin-bottom:-6px}
+[data-os] .dial1 time{line-height:1}[data-os] .hi{border:0;outline:0;border-radius:calc(var(--r-win) + 6px);box-shadow:var(--shade-win)}[data-os] .seek2 li{border-bottom-color:transparent;border-radius:var(--r-item)}
+@container door (min-width:760px) and (max-height:700px){[data-os] .porch{column-gap:60px}}
+@container door (max-width:539px) and (max-height:640px){[data-os] .who{display:flex;text-align:left;gap:12px}[data-os] .who .face{width:52px;height:52px;font-size:28px}}
+@container door (max-height:500px){[data-os] .who{display:flex;text-align:left;gap:12px}[data-os] .who .face{width:44px;height:44px;font-size:24px}[data-os] .board{padding:14px 16px 12px}[data-os] .door .now time{font-size:min(84px,13cqw)}}
+/* Here the name stands inside the sheet, as a row of its own */
+@container door (max-width:539px) or (min-height:501px){[data-os] .sheet1{grid-template-rows:auto auto minmax(0,1fr) auto}[data-os] .door.first .sheet1::before{display:block}}
+@container door (max-width:539px) and (max-height:430px){[data-os]:not([data-os=xp],[data-os=w95]) .door.first .sheet1::before{display:none}}
+/* The scene */
+[data-os] .stage .shutter::before,[data-os][data-scene] #wall::before{background:rgb(9 11 14/.86)}[data-os] .stage .set{grid-template-columns:minmax(0,400px)}[data-os] .stage.bare .order{visibility:visible}
+[data-os] .order{background:none;border:0;color:#F5F5F7;padding:0;text-align:center}[data-os] .order::before,[data-os] .order::after{display:none}[data-os] .order>p{color:#C9CBD0;text-wrap:balance}[data-os] .order h1{font-size:26px}
+[data-os] .name2{display:grid;justify-items:center;gap:12px;margin-bottom:28px;font:600 17px/1.2 var(--font);color:#C9CBD0}[data-os] .sign2{display:block;width:64px;height:64px;color:#FFF}.sign2 svg{display:block;width:100%;height:100%;fill:currentColor}
+[data-os] .jobs{border:0;margin:16px auto 4px;width:max-content;max-width:100%;text-align:left}[data-os] .jobs li{border:0;grid-template-columns:22px minmax(0,auto) auto;min-height:34px;gap:10px;font-size:15.5px}[data-os] .jobs li[data-state=wait]{color:#A9ACB3}[data-os] .took{color:#A9ACB3}[data-os] .point{display:none}
+[data-os] .box{border:0;width:22px;height:22px;display:grid;place-items:center}[data-os] li:is([data-state=wait],[data-state=now]) .box::before{content:"";width:7px;height:7px;border-radius:50%;background:#A9ACB3}[data-os] li[data-state=now] .box::before{width:11px;height:11px;background:#FFF;animation:breathe 800ms ease-in-out infinite alternate}@keyframes breathe{from{scale:.55;opacity:.6}}
+[data-os] .pen svg{position:static;width:17px;height:17px;stroke:currentColor;stroke-width:2.6}[data-os] .acts2{justify-content:center}[data-os] .acts2 .btn:not(.primary){color:var(--text)}
+[data-os] .stage.off .order{background:none;color:#F5F5F7}[data-os] .stage.off .order>p{color:#B9BCC2}[data-os] .stage .shutter::after{background:#000}[data-os] .stage.off .shutter::after{opacity:1}
+[data-os] .stage.bare:not(.off) .order h1{position:static;width:auto;height:auto;clip-path:none;font:500 18px/1.3 var(--font)}[data-os] .stage.bare .name2{margin-bottom:14px}
+/* Android: a tinted sheet */
+[data-os=android] .stage .shutter::before{background:color-mix(in srgb,var(--bg) 84%,transparent)}[data-os=android] .stage:not(.off) .order{background:var(--surface-2);color:var(--text);border-radius:28px;padding:26px 24px}[data-os=android] .stage:not(.off) :is(.order>p,.name2,.took,li[data-state=wait]){color:var(--muted)}[data-os=android] .stage:not(.off) .sign2{color:var(--accent)}[data-os=android] .stage:not(.off) li[data-state=now] .box::before{background:var(--accent)}[data-os=android] .stage:not(.off) li[data-state=wait] .box::before{background:var(--line)}
+/* The two old ones: plain boards with a bar on top */
+[data-os=xp] .shutter::before,[data-os=xp][data-scene] #wall::before{background:linear-gradient(#0A2C7E 0 13%,#5E8CE8 13% 13.500%,#1F4FB6 13.500% 86.500%,#E08A2E 86.500% 87%,#0A2C7E 87%)}[data-os=xp][data-theme=slate] .shutter::before{background:linear-gradient(#151518 0 13%,#6A6A74 13% 13.500%,#26262B 13.500% 86.500%,#8A3B2B 86.500% 87%,#151518 87%)}
+[data-os=xp] .stage .shutter::before{background:linear-gradient(#0A2C7E 0 13%,#5E8CE8 13% 13.500%,#1F4FB6 13.500% 86.500%,#E08A2E 86.500% 87%,#0A2C7E 87%)}[data-os=xp] .order>p,[data-os=xp] .name2{color:#DCE7FF}[data-os=xp] .jobs li[data-state=wait],[data-os=xp] .took{color:#C6D6FA}
+:is([data-os=xp],[data-os=w95]) .board::before,:is([data-os=xp],[data-os=w95]) .board:has(.who,fieldset)::before{display:block;margin:-20px -22px 2px;padding:7px 10px 8px;background:var(--tb);color:var(--on-tb);font:700 15px/1.2 var(--font);text-align:left;max-width:none}
+[data-os=xp] .board{background:var(--surface-2);border-radius:8px 8px 4px 4px;overflow:hidden}[data-os=w95] .board{border-radius:0;background:var(--surface-1)}[data-os=w95] .board::before,[data-os=w95] .board:has(.who,fieldset)::before{margin:-17px -19px 4px;padding:4px 8px 5px}
+[data-os=w95] .looks1 .oses button:focus-visible{outline-offset:1px}[data-os=w95] :is(.door,.stage) .shutter::before{display:none}[data-os=w95] .board .face,[data-os=w95] .one{border-radius:0}[data-os=w95] .door .now time{font-weight:700;letter-spacing:-.05em}
+[data-os=w95] .stage:not(.off) .order{background:var(--surface-1);color:var(--text);box-shadow:var(--raise);padding:3px 3px 16px;text-align:left}[data-os=w95] .stage:not(.off) .order>:not(.name2){margin-inline:16px}[data-os=w95] .stage:not(.off) .name2{display:flex;align-items:center;gap:6px;height:26px;margin:0 0 14px;padding:0 6px;background:var(--tb);color:var(--on-tb);font:700 14px/1 var(--font)}[data-os=w95] .stage:not(.off) .sign2{width:16px;height:16px}
+[data-os=w95] .stage:not(.off) :is(.order>p,.took,li[data-state=wait]){color:var(--muted)}[data-os=w95] .order h1{font-size:20px}[data-os=w95] .stage:not(.off) .box{width:15px;height:15px;background:var(--well);box-shadow:var(--sink)}[data-os=w95] .stage:not(.off) .box::before{display:none!important}[data-os=w95] .stage:not(.off) li[data-state=now] .what{justify-self:start;margin-left:-5px;padding:2px 5px 3px;background:var(--paint);color:var(--on-paint)}[data-os=w95] .jobs{width:auto}[data-os=w95] .jobs li{min-height:30px;grid-template-columns:22px minmax(0,1fr) auto}[data-os=w95] .acts2{justify-content:flex-start}
+[data-os=w95] .stage.off .order{color:#F0A63A;font-family:var(--mono)}[data-os=w95] .stage.off .order h1{font:700 24px/1.3 var(--mono)}[data-os=w95] .stage.off .order>p{color:#F0A63A}[data-os=w95] .stage.off .name2{display:none}
+/* Their bar stays on top when a phone lies on its side, and on a phone their bands leave the time alone */
+@container door (max-height:500px){:is([data-os=xp],[data-os=w95]) .board::before,:is([data-os=xp],[data-os=w95]) .board:has(.who,fieldset)::before{margin:-14px -16px 0;padding-block:4px 5px}[data-os=w95] .board::before,[data-os=w95] .board:has(.who,fieldset)::before{margin:-11px -13px 0;padding-block:3px 4px}}
+@container door (min-width:540px) and (max-height:500px){:is([data-os=xp],[data-os=w95]) .many::before{grid-column:1/-1}:is([data-os=xp],[data-os=w95]) .many>.folk{grid-row:2/10}:is([data-os=xp],[data-os=w95]) .sheet1{grid-template-rows:auto minmax(0,1fr) auto}:is([data-os=xp],[data-os=w95]) .sheet1::before{grid-area:1/1/2/3}:is([data-os=xp],[data-os=w95]) .sheet1>.head1{grid-area:2/1}:is([data-os=xp],[data-os=w95]) .sheet1>.foot2{grid-area:3/1}:is([data-os=xp],[data-os=w95]) .sheet1>.body1{grid-area:2/2/4/3}:is([data-os=xp],[data-os=w95]) .sheet1>.err{grid-area:4/1/5/3}}
+@container door (max-width:759px) and (min-height:501px){[data-os=xp] .shutter::before{background:linear-gradient(#0A2C7E 0 3%,#5E8CE8 3% 3.500%,#1F4FB6 3.500% 96.500%,#E08A2E 96.500% 97%,#0A2C7E 97%)}[data-os=xp][data-theme=slate] .shutter::before{background:linear-gradient(#151518 0 3%,#6A6A74 3% 3.500%,#26262B 3.500% 96.500%,#8A3B2B 96.500% 97%,#151518 97%)}}
+@container stage (max-height:500px){[data-os] .name2{margin-bottom:10px;gap:6px}[data-os] .sign2{width:40px;height:40px}[data-os] .jobs{margin-top:8px}[data-os] .jobs li{min-height:28px}}
+@media (forced-colors:active){.mural,.slats{display:none}.shutter{background:Canvas}.one:has(:checked){outline:2px solid Highlight}.box,.marks i{border-color:CanvasText}.marks .was{background:CanvasText;forced-color-adjust:none}.pen svg,.point svg{stroke:CanvasText}.enamel,.rail{border-color:CanvasText}}

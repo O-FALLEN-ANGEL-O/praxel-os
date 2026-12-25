@@ -232,9 +232,11 @@ pub fn snapshot(m: &Metrics) -> Value {
         "disks": disks(), "temp": temperature(),
     })
 }
-pub async fn get(State(app): State<Shared>) -> Json<Value> {
-    let mut v = snapshot(&app.metrics.lock());
-    v["rev"] = json!(crate::rev_of(&crate::prefs_of(&app)));
+pub async fn get(State(app): State<Shared>, who: crate::people::Me) -> Json<Value> {
+    // Guests learn nothing about the machine, only whether their page is up to date.
+    let mut v = if who.guest() { json!({}) } else { snapshot(&app.metrics.lock()) };
+    v["rev"] = json!(crate::rev_of(&crate::settings(&who.file("prefs.json"))));
+    v["me"] = json!(who.rev);
     // An open page compares the build with its own, and so notices that PraxelOS was updated.
     v["version"] = json!(env!("CARGO_PKG_VERSION"));
     v["build"] = json!(&*crate::page::BUILD);

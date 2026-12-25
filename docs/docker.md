@@ -26,6 +26,6 @@ Forgot the password? Run `docker exec praxel-os praxel-os reset-login`, then `do
 
 **Works:** the App Store, containers, projects, database backups, monitoring, other servers, AI, notifications, passkeys, add-ons and the files under `/home`.
 
-**Does not work in a container:** services, system updates, the firewall, people and keys, the schedule, and restarting the server. Those belong to the server itself. The terminal opens inside the container.
+**Does not work in a container:** services, system updates, the firewall, people and keys, the schedule, the name and time zone of the machine, and restarting it. Those belong to the server itself. The terminal opens inside the container.
 
-Anyone who can sign in controls Docker, and with it the whole server, exactly as with the normal install.
+The owner and every administrator control Docker, and with it the whole server, exactly as with the normal install. [Guests](people.md) do not.

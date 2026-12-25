@@ -5,6 +5,7 @@ import { fit as pageFit } from './pages.js';
 import { prefs, save } from './prefs.js';
 import { PACKS, PLATES, ofPack, plain } from './art.js';
 import { again, settle, count, has, inky, wantOf } from './kit.js';
+import { guest } from './me.js';
 import { line, flip, sendPicture, editLook } from './look.js';
 
 let desk = { apps: () => [], launch() {} }, sets = [], most = 400 * 2 ** 20;
@@ -233,12 +234,12 @@ export function iconsCard() {
   const draw = () => {
     const use = inUse(), l = use ? all() : [], loose = sets.find((s) => s.own);
     const now = h('div', {}, h('div', { class: 'packs' },
-      h('button', { type: 'button', class: 'addpack', onclick: chooseIcons }, h('span', { class: 'row4' }, icon('upload'), h('span', {}, 'Drop or choose a file')), h('b', {}, 'Add an icon pack'), h('span', { class: 'muted small' }, 'Android packs, Material icons, Linux themes, or any zip, folder or picture')),
-      sets.filter((s) => !s.own).map((s) => h('div', { class: 'own' }, cell(s === use, () => wear(s).catch(oops), s.show.map(([n, v], i) => ofPack(`${s.id}/${n}`, v, INK[i])), s.name, `${s.count.toLocaleString()} icons`), ib('x', `Remove ${s.name}`, () => forget(s)))),
+      !guest() && h('button', { type: 'button', class: 'addpack', onclick: chooseIcons }, h('span', { class: 'row4' }, icon('upload'), h('span', {}, 'Drop or choose a file')), h('b', {}, 'Add an icon pack'), h('span', { class: 'muted small' }, 'Android packs, Material icons, Linux themes, or any zip, folder or picture')),
+      sets.filter((s) => !s.own).map((s) => h('div', { class: 'own' }, cell(s === use, () => wear(s).catch(oops), s.show.map(([n, v], i) => ofPack(`${s.id}/${n}`, v, INK[i])), s.name, `${s.count.toLocaleString()} icons`), !guest() && ib('x', `Remove ${s.name}`, () => forget(s)))),
       Object.entries(PACKS).map(([k, [n, about]]) => cell(!use && prefs.pack === k, () => { prefs.icons.set = ''; prefs.pack = k; save(); changed(); }, ['files', 'terminal', 'store', 'backups'].map((id, i) => tile({ id, pack: k, sample: true, icon: ['folder', 'terminal', 'store', 'archive'][i], ink: k === 'plates' ? INK[i] : null })), n, about))),
     use && h('div', { class: 'under1' }, h('div', { class: 'line' }, h('div', { class: 'grow' }, `${count(l)} of ${l.length} icons come from ${use.name}`), btn('See them all', packDialog)), options(use)),
     (use ? inky() && !prefs.icons.bare : prefs.pack === 'plates') && line('Shape of the plates', null, h('select', { style: { width: '150px' }, 'aria-label': 'Shape of the plates', onchange: (e) => { prefs.plate = e.target.value; save(); changed(); } }, PLATES.map((k) => h('option', { value: k, selected: prefs.plate === k }, k[0].toUpperCase() + k.slice(1))))),
-    loose && h('div', { class: 'line' }, h('div', { class: 'grow' }, loose.name, h('p', {}, `${loose.count} single ${loose.count === 1 ? 'icon' : 'icons'} you dropped or chose`)), btn('Remove', () => forget(loose), { kind: 'plain' })));
+    loose && !guest() && h('div', { class: 'line' }, h('div', { class: 'grow' }, loose.name, h('p', {}, `${loose.count} single ${loose.count === 1 ? 'icon' : 'icons'} you dropped or chose`)), btn('Remove', () => forget(loose), { kind: 'plain' })));
     const seen = now.innerHTML.replace(/(id="|url\(#)g\d+/g, '$1'); // gradients are numbered as they are drawn
     if (seen === drawn) return; // the same packs again: nothing to do for the pages around it
     drawn = seen; fill(box, ...now.childNodes);
